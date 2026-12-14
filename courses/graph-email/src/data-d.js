@@ -1,0 +1,85 @@
+/* ===== Research from Step 1 (part D): methods table, dates, IT script, sources ===== */
+window.COURSE.research = {
+  asOf: "19 Nov 2026",
+  methodsLead: "Nine ways to get email and Microsoft 365 data into a pipeline, ordered from most to least recommended for reading one Exchange Online mailbox. The highlighted row is the route the scene plays. Scroll the table sideways on small screens.",
+  methodsNote: "Limits change; Microsoft says so on the throttling page. Re-check before you size a production job.",
+  methods: [
+    { name: "Microsoft Graph (Mail API)", verdict: "Recommended", url: "https://learn.microsoft.com/en-us/graph/throttling-limits",
+      auth: "OAuth 2.0 tokens from Entra ID via MSAL. Delegated (auth code, device code) or app-only (client credentials with certificate or secret).",
+      perm: "Scopes such as Mail.ReadBasic, Mail.Read, Mail.ReadWrite. App-only can be limited to chosen mailboxes with RBAC for Applications.",
+      limits: "Per app per mailbox: 10,000 requests / 10 min, 4 concurrent, 150 MB upload / 5 min. 429 with Retry-After. Uploads over 3 MB use an upload session, max 150 MB.",
+      best: "Any new pipeline or app. Has delta queries and change notifications (subscriptions up to 10,080 min for messages, 1,440 with resource data).",
+      it: "Yes: scoped role or admin consent" },
+    { name: "File drop (SharePoint, OneDrive, SFTP, OneLake)", verdict: "Best if the sender agrees", url: "",
+      auth: "Whatever the store uses; Fabric reads with your workspace identity.", perm: "Folder permissions.",
+      limits: "Depends on the store. No mail limits at all.", best: "When the sender can drop the file instead of emailing it. Removes the fragile hop.", it: "No, or a small storage request" },
+    { name: "Power Automate (Office 365 Outlook connector)", verdict: "No-IT stopgap", url: "https://learn.microsoft.com/en-us/connectors/office365/#known-issues-and-limitations",
+      auth: "Your own signed-in connection. Service principal auth is not supported.", perm: "Acts as you: your mailbox, or a shared mailbox you have Full Access to.",
+      limits: "300 calls per connection per 60 s; 49 MB max mail content; item attachments (embedded emails) not supported; new shared mailbox permissions can take about 2 hours.",
+      best: "Save attachments to SharePoint or OneDrive, or push rows, without code or IT.", it: "Usually no, unless DLP or Conditional Access blocks it" },
+    { name: "Outlook rules", verdict: "Helper only", url: "",
+      auth: "None; runs inside the mailbox.", perm: "Your own mailbox.",
+      limits: "Move, copy, flag, forward. External auto-forward is often blocked by policy. No scripts in Outlook on the web. (General knowledge, not verified this round.)",
+      best: "Sort mail into a folder that another method then reads.", it: "No" },
+    { name: "IMAP / POP3 with OAuth", verdict: "Legacy, works", url: "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+      auth: "SASL XOAUTH2 with an Entra token. Delegated IMAP.AccessAsUser.All or app-only IMAP.AccessAsApp (scope https://outlook.office365.com/.default).",
+      perm: "App-only: New-ServicePrincipal plus Add-MailboxPermission FullAccess per mailbox.",
+      limits: "Exchange protocol limits. No delta or webhooks. You parse raw MIME.", best: "Tools that only speak IMAP, or code shared across mail providers.", it: "Yes, same work as Graph" },
+    { name: "SMTP AUTH", verdict: "Send only", url: "https://heise.de/-11156432",
+      auth: "OAuth (SMTP.Send, SMTP.SendAsApp). Basic auth off by default from end of Dec 2026.", perm: "Per mailbox send rights.",
+      limits: "Cannot read mail.", best: "Scripts and devices that send alerts or reports.", it: "Yes for app-only OAuth" },
+    { name: "Microsoft Graph Data Connect", verdict: "Bulk analytics", url: "https://community.fabric.microsoft.com/t5/Fabric-Updates-Blog/Fabric-Microsoft-365-Data-Better-Together/ba-p/5172124",
+      auth: "App registration plus approval in the Microsoft 365 admin center.", perm: "Whole datasets copied to Azure storage or OneLake.",
+      limits: "Batch, not real time. Billed per object (pricing not verified).", best: "Analytics across many mailboxes at once.", it: "Yes, plus an Azure subscription" },
+    { name: "Gmail API", verdict: "Only for Google mailboxes", url: "https://developers.google.com/workspace/gmail/api/reference/quota",
+      auth: "Google OAuth 2.0; Workspace service account with domain-wide delegation for app-only.", perm: "Scopes such as gmail.readonly; delegation set by a Workspace admin.",
+      limits: "1,200,000 quota units / min per project, 6,000 per user per min. messages.get = 20 units (60 for full or raw).", best: "When the mailbox lives in Google Workspace.", it: "Yes for domain-wide delegation" },
+    { name: "Exchange Web Services (EWS)", verdict: "Retiring, do not use", url: "https://mc.merill.net/message/MC1227454",
+      auth: "OAuth (EWS.AccessAsUser.All, full_access_as_app). Basic auth already gone.", perm: "Delegated, app-only, impersonation.",
+      limits: "Phased disablement from 1 Oct 2026; full, permanent retirement from 1 Apr 2027.", best: "Nothing new. Migration of old code, or on-premises Exchange.", it: "Yes, and only via an allow list" }
+  ],
+  dates: [
+    { when: "2nd half 2027", what: "Microsoft plans to announce the final removal date for SMTP AUTH basic auth.", src: "heise", url: "https://heise.de/-11156432" },
+    { when: "May 2027", what: "EWS expected to be completely gone from Exchange Online.", src: "Office 365 IT Pros", url: "https://office365itpros.com/2026/02/06/ews-retirement-may-2027/" },
+    { when: "1 Apr 2027", what: "EWS full and permanent retirement in Exchange Online; no re-enabling.", src: "MC1227454", url: "https://mc.merill.net/message/MC1227454" },
+    { when: "End Dec 2026", what: "SMTP AUTH basic auth off by default for existing tenants (admins can re-enable for now).", src: "heise", url: "https://heise.de/-11156432" },
+    { when: "1 Oct 2026", what: "EWS phased disablement began: EWSEnabled flipped to False unless an app allow list was set.", src: "MC1227454", url: "https://mc.merill.net/message/MC1227454" }
+  ],
+  rbac: [
+    "It replaces Application Access Policies for limiting an app to certain mailboxes. Roles are named like Application Mail.Read.",
+    "The admin runs New-ServicePrincipal (Enterprise application object ID), New-ManagementScope or uses an administrative unit, New-ManagementRoleAssignment, then Test-ServicePrincipalAuthorization.",
+    "Grants add up: a tenant-wide Mail.Read in Entra ID makes the scope pointless, so it must be removed.",
+    "Changes take 30 minutes to 2 hours to apply; the test cmdlet shows the new state straight away."
+  ],
+  talk: [
+    { who: "To IT (Entra + Exchange admin)", title: "The request, ready to paste",
+      say: "I'm building a scheduled Fabric pipeline that reads attachments from the shared mailbox reports@contoso.com. User consent is blocked in our tenant, so I need your help with an app-only setup that can reach only that mailbox.",
+      ask: ["Single-tenant app registration \"mail-ingest\", with me as an owner", "Certificate credential (private key in our Key Vault kv-data-prod), 12-month expiry, renewal reminder", "Exchange RBAC for Applications: Application Mail.Read on a management scope containing only reports@contoso.com", "No tenant-wide Mail.Read admin consent in Entra ID, because it would override the scope", "Please run Test-ServicePrincipalAuthorization for reports@ (should be InScope True) and one other mailbox (should be False)", "Expected volume: under 100 requests a day; logs available in the sign-in and audit logs"] },
+    { who: "To a non-technical manager", title: "The two-minute version",
+      say: "Every morning someone copies a file out of an email by hand. I want a small, approved service account that can open only that one mailbox and load the file into our data platform automatically, so the report is ready by 06:30 without anyone touching it. IT controls and logs the access, and it cannot read anyone else's email. The only thing I need is IT's approval; the build itself is a few days.",
+      ask: ["Benefit: no manual step, no missed days, an audit trail", "Risk: access to company email, which is why it is limited to one mailbox", "Ask: support my request to IT"] }
+  ],
+  unsure: [
+    "EWS dates come from the Message Center post MC1227454 (5 Feb 2026) and Office 365 IT Pros; Microsoft's own blog post would not load for me. Ask IT what your tenant's EWSEnabled setting is now.",
+    "SMTP AUTH dates come from heise's summary of the Jan 2026 Exchange blog post, not the post itself.",
+    "Graph Explorer in your tenant: many tenants pre-consent it. If you see \"Need admin approval\" for Mail.Read, that is the answer.",
+    "Graph Data Connect with Fabric: the integration I found was a public preview announcement with no date. Pricing and an Outlook dataset landing straight in OneLake are not verified.",
+    "Power Automate: a Power Platform DLP policy or Conditional Access can block the Outlook connector in your company.",
+    "Outlook rules limits are general knowledge, not from a page opened in this research.",
+    "Whether RBAC-only grants appear in the token's roles claim is not stated on the pages I read; the scene says Exchange checks at call time, which holds either way."
+  ],
+  sources: [
+    ["Role Based Access Control for Applications in Exchange Online", "https://learn.microsoft.com/Exchange/permissions-exo/application-rbac", "Microsoft Learn"],
+    ["Graph throttling limits, Outlook section", "https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/includes/throttling-outlook.md", "source of the Learn page"],
+    ["Attach large files to Outlook messages", "https://learn.microsoft.com/en-us/graph/outlook-large-attachments", "Microsoft Learn"],
+    ["Subscription resource type (max expiration)", "https://learn.microsoft.com/graph/api/resources/subscription", "Microsoft Learn"],
+    ["Authenticate IMAP, POP or SMTP by using OAuth", "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth", "Microsoft Learn"],
+    ["Office 365 Outlook connector, known issues and limits", "https://learn.microsoft.com/en-us/connectors/office365/#known-issues-and-limitations", "Microsoft Learn"],
+    ["Power Automate email troubleshooting", "https://learn.microsoft.com/en-us/power-automate/email-troubleshooting", "Microsoft Learn"],
+    ["MC1227454, EWS retirement update", "https://mc.merill.net/message/MC1227454", "Message Center mirror"],
+    ["The final countdown to remove EWS", "https://office365itpros.com/2026/02/06/ews-retirement-may-2027/", "Office 365 IT Pros"],
+    ["Updated timeline for SMTP AUTH basic", "https://heise.de/-11156432", "heise"],
+    ["Gmail API usage limits", "https://developers.google.com/workspace/gmail/api/reference/quota", "Google"],
+    ["Fabric and Microsoft 365 data, better together", "https://community.fabric.microsoft.com/t5/Fabric-Updates-Blog/Fabric-Microsoft-365-Data-Better-Together/ba-p/5172124", "Fabric blog"]
+  ]
+};

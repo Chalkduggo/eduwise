@@ -1,0 +1,10 @@
+name: ott_dbt
+version: "1.0"
+profile: ott_dbt
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+models:
+  ott_dbt:
+    staging: { +materialized: view }
+    marts:   { +materialized: table }

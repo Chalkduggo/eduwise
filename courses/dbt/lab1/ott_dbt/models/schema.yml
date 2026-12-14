@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: stg_plays
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+      - name: title_id
+        data_tests:
+          - relationships:
+              arguments: { to: ref('stg_titles'), field: title_id }
+  - name: stg_titles
+    columns:
+      - name: title_id
+        data_tests: [unique, not_null]
+  - name: fct_daily_viewing
+    columns:
+      - name: watch_hours
+        data_tests: [not_null]

@@ -1,0 +1,1211 @@
+<title>SAP HANA Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: fixed app shell of spaced panels. Header / [catalog | scene over flow | overview]. IBM Plex, teal accent. */
+:root{
+  --page:#f2f4f7; --panel:#ffffff; --grid:#e3e8ee; --ink:#17222d; --primary:#0a7e92; --onpri:#ffffff; --muted:#64717e;
+  --text:#17222d; --sel:#e5f3f6; --red:#d4403a; --green:#1b8a4b; --green-bg:#e3f3ea; --fill:#e8edf2; --hover:#eef3f7;
+  --line:#d8dfe6; --bord:#c2ccd6; --fail-bg:#fbe9e8;
+  --c-req:#0a8fa8; --c-hit:#1b8a4b; --c-write:#d98200; --c-resp:#6a5acd; --c-fail:#d4403a;
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --cond:'IBM Plex Sans Condensed','IBM Plex Sans','Arial Narrow','Segoe UI',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --ease:cubic-bezier(0.23,1,0.32,1);
+}
+
+
+html,body{height:100%;overflow:hidden}
+body{background:var(--page);color:var(--text);font:13px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel);border:1px solid var(--ink);border-radius:2px;padding:4px 10px;letter-spacing:.04em}
+button:hover{background:var(--hover)}
+button:active{transform:scale(.97)}
+button[aria-pressed="true"],button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.up{text-transform:uppercase;letter-spacing:.09em;font-size:11px}
+.muted{color:var(--muted)}
+.app{height:100%;display:grid;grid-template-rows:48px 1fr;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+/* header */
+.hdr{display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--ink);background:var(--panel);min-width:0}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.logo b{font-size:14px;letter-spacing:.18em}
+.logo b i{font-style:normal;color:var(--primary)}
+.logo small{display:block;font-size:10px;color:var(--muted);letter-spacing:.06em}
+.seg{display:flex;border:1px solid var(--ink);border-radius:2px}
+.seg button{border:0;border-right:1px solid var(--ink);border-radius:0;padding:3px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.seg button:last-child{border-right:0}
+.search{position:relative;flex:1;max-width:300px;min-width:120px}
+.search input{width:100%;border:1px solid var(--ink);background:var(--page);padding:4px 46px 4px 8px;border-radius:2px;font-size:12px}
+.search kbd{position:absolute;right:6px;top:5px;font-size:10px;color:var(--muted)}
+.results{position:absolute;top:30px;left:0;right:0;background:var(--panel);border:1px solid var(--ink);z-index:40;max-height:320px;overflow:auto}
+.results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--grid);border-radius:0;padding:6px 8px;letter-spacing:0}
+.hdr .sp{flex:1}
+.hbtns{display:flex;gap:6px}
+.hbtns button{font-size:11px;padding:3px 8px}
+/* main grid */
+.main{display:grid;grid-template-columns:270px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr) 250px;min-height:0}
+.main.noL{grid-template-columns:0 minmax(0,1fr) 330px}
+.main.noR{grid-template-columns:270px minmax(0,1fr) 0}
+.main.noL.noR{grid-template-columns:0 minmax(0,1fr) 0}
+.main.noB{grid-template-rows:minmax(0,1fr) 0}
+.pane{background:var(--panel);border-right:1px solid var(--ink);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ptitle{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--ink);font-size:11px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+.ptitle .sp{flex:1}
+.cat{grid-row:1/3}
+.scene{grid-column:2;background:var(--page);position:relative}
+.over{grid-column:3;border-right:0;border-left:0}
+.flow{grid-column:2/4;border-top:1px solid var(--ink);border-right:0}
+.scroll{overflow:auto;min-height:0;flex:1}
+/* catalog */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;border-bottom:1px solid var(--grid)}
+.tabs button{font-size:10px;padding:2px 6px;text-transform:uppercase;letter-spacing:.06em}
+.mod{border-bottom:1px solid var(--grid)}
+.modh{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;padding:8px 10px;background:none;letter-spacing:0}
+.mod.cur .modh{background:var(--sel);border-left-color:var(--red)}
+.modh .no{color:var(--muted);width:22px;flex-shrink:0}
+.modh .t{flex:1;min-width:0}
+.modh .t b{display:block;font-weight:600}
+.modh .t span{font-size:11px;color:var(--muted)}
+.tick{width:14px;height:14px;border:1px solid var(--ink);border-radius:50%;flex-shrink:0;margin-top:2px;display:grid;place-items:center;font-size:9px}
+.tick.done{background:var(--green);border-color:var(--green);color:#fff}
+.badge{font-size:9px;letter-spacing:.08em;padding:1px 5px;border:1px solid var(--muted);color:var(--muted);border-radius:2px;text-transform:uppercase;white-space:nowrap}
+.badge.act{color:var(--green);background:var(--green-bg);border-color:var(--green)}
+.stepl{list-style:none;margin:0;padding:0 0 8px 0}
+.stepl button{display:flex;gap:8px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:4px 10px 4px 34px;letter-spacing:0;font-size:11px}
+.stepl button.on{color:var(--primary);background:var(--hover);font-weight:600}
+.stepl em{font-style:normal;color:var(--muted);width:18px;flex-shrink:0}
+.prog{padding:8px 12px;border-top:1px solid var(--ink);font-size:11px}
+.bar{height:4px;background:var(--grid);margin-top:4px}
+.bar i{display:block;height:100%;background:var(--primary)}
+/* scene */
+.stool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--ink);background:var(--panel)}
+.stool label{display:flex;gap:6px;align-items:center;font-size:11px}
+.stool select{border:1px solid var(--ink);background:var(--panel);border-radius:2px;padding:2px 4px;font-size:11px}
+.stool input[type=range]{width:110px;accent-color:var(--primary)}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.stage svg{width:100%;height:100%;display:block}
+.lnk{stroke:var(--ink);stroke-width:1.5;fill:none;opacity:.55}
+.lnk.act{stroke-width:3;opacity:1}
+.node use{color:var(--ink)}
+.node text{fill:var(--text);font:12px var(--mono)}
+.node text.s{fill:var(--muted);font-size:10px}
+.node.dim{opacity:.25}
+.node.dead use{color:var(--red)}
+.node .x{stroke:var(--red);stroke-width:3}
+.util rect.b{fill:var(--grid)}
+.util text{font:10px var(--mono);fill:var(--muted)}
+.tok{filter:drop-shadow(0 0 4px currentColor)}
+.cap{border-top:1px solid var(--ink);background:var(--panel);padding:8px 12px;min-height:76px}
+.cap .row{display:flex;gap:10px;align-items:baseline}
+.cap .why{color:var(--muted);margin-top:3px}
+.cap .why b,.cap .fix b{color:var(--text)}
+.cap .fix{margin-top:4px;color:var(--red)}
+.depth{margin-left:auto}
+.ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctrls .play{background:var(--primary);color:#fff;border-color:var(--primary);min-width:64px}
+/* overlays */
+.ov{position:absolute;inset:0;background:color-mix(in srgb,var(--page) 88%,transparent);display:grid;place-items:center;padding:16px;z-index:20;overflow:auto}
+.card{background:var(--panel);border:1px solid var(--ink);max-width:620px;width:100%;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 4px;letter-spacing:.04em}
+.card h3{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin:14px 0 6px;border-bottom:1px solid var(--grid);padding-bottom:4px}
+.card ol,.card ul{margin:0;padding-left:20px}
+.opt{display:block;width:100%;text-align:left;margin:4px 0;letter-spacing:0;padding:6px 10px}
+.opt.ok{border-color:var(--green);background:var(--green-bg)}
+.opt.bad{border-color:var(--red);background:var(--sel)}
+.fb{margin-top:6px;padding:6px 8px;border-left:3px solid var(--primary);background:var(--hover)}
+/* decode */
+.dec{position:absolute;inset:0;background:var(--panel);z-index:15;display:flex;flex-direction:column}
+.dbar{display:flex;height:26px;margin:10px 12px 0;border:1px solid var(--ink)}
+.dbar div{display:flex;align-items:center;justify-content:center;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#fff;overflow:hidden;white-space:nowrap;border-right:1px solid var(--panel)}
+.dbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px;flex:1;min-height:0;overflow:auto}
+.fld{border-bottom:1px solid var(--grid);padding:6px 0}
+.fld .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.fld .v{font-weight:600;overflow-wrap:anywhere}
+.fld .n{color:var(--muted);font-size:12px}
+.eg{font-size:9px;border:1px solid var(--c-write);color:var(--c-write);padding:0 4px;margin-left:6px;border-radius:2px;letter-spacing:.06em}
+.ph{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin:10px 0 2px;display:flex;align-items:center;gap:6px}
+.ph i{width:10px;height:10px;display:inline-block}
+pre{margin:0;background:var(--page);border:1px solid var(--grid);padding:10px;overflow:auto;font-size:12px;white-space:pre}
+.dleg{border-top:1px solid var(--ink);padding:6px 12px;font-size:11px;color:var(--muted)}
+/* overview */
+.ovp{padding:12px;display:flex;flex-direction:column;gap:10px}
+.ovp h2{margin:0;font-size:15px;letter-spacing:.03em}
+.ft{width:100%;border-collapse:collapse}
+.ft th{text-align:left;vertical-align:top;font-weight:400;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.09em;padding:6px 8px 6px 0;width:92px;border-top:1px solid var(--grid)}
+.ft td{padding:6px 0;border-top:1px solid var(--grid);font-size:12px}
+.anal{border-left:3px solid var(--primary);padding:6px 10px;background:var(--hover);font-size:12px}
+/* flow table */
+.ftab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ftab th{position:sticky;top:0;z-index:3;background:var(--panel);text-align:left;font-weight:400;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:5px 8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.ftab td{padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap;font-size:12px}
+.ftab td.info{white-space:normal;min-width:220px}
+.ftab tr{cursor:pointer;box-shadow:inset 3px 0 0 transparent}
+.ftab tr:hover td{background:var(--hover)}
+.ftab tr.cur td{background:var(--sel)}
+.ftab tr.cur{box-shadow:inset 3px 0 0 var(--red)}
+.ftab tr.fut td{color:var(--muted)}
+.ty{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.ty i{width:8px;height:8px;display:inline-block;border-radius:50%}
+.ty i.write{border-radius:0}.ty i.fail{border-radius:0;transform:rotate(45deg)}.ty i.resp{border-radius:1px}
+.tip{position:fixed;z-index:60;background:var(--ink);color:var(--panel);padding:4px 8px;font-size:11px;max-width:300px;pointer-events:none}
+/* teach drawer */
+.teach{position:fixed;top:48px;right:0;bottom:0;width:min(620px,100%);background:var(--panel);border-left:1px solid var(--ink);z-index:50;display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
+.teach.open{transform:none;visibility:visible;transition:transform .3s var(--ease)}
+.teach .tabs{border-bottom:1px solid var(--ink)}
+.tbody{padding:14px;overflow:auto;flex:1}
+.tbody h3{font-size:11px;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--grid);padding-bottom:4px;margin:16px 0 8px}
+.ex{border:1px solid var(--grid);padding:10px;margin-bottom:10px}
+.ex .lv{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--primary)}
+.ex textarea,.tb textarea{width:100%;min-height:54px;margin:6px 0;border:1px solid var(--grid);background:var(--page);padding:6px;font:12px var(--mono);color:var(--text)}
+.reveal{margin-top:6px;padding:6px 8px;background:var(--hover);border-left:3px solid var(--primary)}
+.fc{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.fc button{min-height:84px;text-align:left;letter-spacing:0;font-size:12px;padding:8px}
+.fc button.flip{background:var(--fill)}
+.gl dt{font-weight:600;margin-top:8px}
+.gl dd{margin:0 0 4px;color:var(--muted)}
+.chk label{display:flex;gap:8px;padding:4px 0;align-items:flex-start}
+.tabbar{display:none}
+.hide-sm{}
+/* ===== skin: spaced panels, IBM Plex type, teal accent ===== */
+body{font:14px/1.5 var(--sans)}
+button{border-color:var(--bord)}
+button[aria-pressed="true"],button.on{color:var(--onpri);border-color:var(--primary)}
+.up,.ptitle,.tabs button,.seg button,.badge,.ftab th,.ft th,.stool label,.ctrls button,.tabbar button,.hbtns button,.ph,.dleg,.prog,.eg{font-family:var(--cond)}
+.app{grid-template-rows:58px 1fr}
+.hdr{border-bottom:1px solid var(--line);padding:0 18px;gap:16px}
+.logo b{font:600 21px/1 var(--cond);letter-spacing:.07em}
+.logo small{font:500 10px var(--cond);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.seg{border-color:var(--bord);border-radius:2px}.seg button{border-color:var(--line);color:var(--muted)}
+.seg button[aria-pressed="true"]{color:var(--onpri)}
+.search input{border-color:var(--bord);background:var(--panel);height:30px;font-family:var(--sans);font-size:13px}
+.by{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;padding-left:14px;border-left:1px solid var(--line)}
+.by span{font:600 9px var(--cond);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}.by b{font:600 13px var(--sans)}
+.hprog{font:500 10px var(--cond);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+#teachBtn{background:var(--primary);color:var(--onpri);border-color:var(--primary);font-weight:700}
+.main{gap:10px;padding:10px 18px 14px;grid-template-columns:300px minmax(0,1fr) clamp(300px,26vw,400px);grid-template-rows:minmax(0,1fr) clamp(160px,28vh,250px);background:var(--page)}
+.main.noL{grid-template-columns:0 minmax(0,1fr) clamp(300px,26vw,400px)}
+.main.noR{grid-template-columns:300px minmax(0,1fr) 0}
+.main.noL.noR{grid-template-columns:0 minmax(0,1fr) 0}
+.main.noL .cat,.main.noR .over,.main.noB .flow{display:none}
+.main.noB{grid-template-rows:minmax(0,1fr) 0}
+.pane{border:1px solid var(--line);border-top:2px solid var(--primary)}
+.cat{grid-column:1;grid-row:1/3}
+.scene{grid-column:2;grid-row:1;background:var(--panel)}
+.over{grid-column:3;grid-row:1/3;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.flow{grid-column:2;grid-row:2;border-top:2px solid var(--primary);border-right:1px solid var(--line)}
+.ptitle{font:600 15px var(--cond);letter-spacing:.1em;border-bottom:1px solid var(--line);padding:11px 14px 9px}
+.ptitle::before{content:"";width:8px;height:8px;background:var(--primary);flex-shrink:0}
+.flow .ptitle{flex-wrap:wrap;row-gap:6px}
+.tabs{border-bottom:1px solid var(--line);padding:8px 12px}
+.tabs button{border-color:var(--line);color:var(--muted);font-size:10px}
+.tabs button[aria-pressed="true"]{color:var(--onpri)}
+.mod{border-bottom:0;margin:6px 10px;border:1px solid transparent}
+.mod.cur{background:var(--sel);border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.mod.cur .modh{background:none;border-left-color:transparent}
+.modh .t b{font:600 14px var(--cond);letter-spacing:.05em;text-transform:uppercase}
+.modh .t span{font-size:12px}
+.tick{border:1.5px solid var(--bord);width:12px;height:12px}
+.stepl{padding:0 6px 10px 6px}
+.stepl button{padding:5px 8px 5px 24px;font-size:12px;align-items:flex-start;gap:10px}
+.stepl em{width:18px;height:18px;border-radius:50%;background:var(--bord);color:var(--panel);font:600 10px var(--cond);display:grid;place-items:center;margin-top:1px}
+.stepl button.on{background:none;color:var(--text)}.stepl button.on em{background:var(--primary);color:var(--onpri)}
+.stepl button.on span{font-weight:600}
+.prog{border-top:1px solid var(--line)}
+.bar{background:var(--line)}
+.stool{border-bottom:1px solid var(--line);font-family:var(--cond)}
+.stool label{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.stool select{border-color:var(--bord)}
+.stool #loadTxt{color:var(--text);font-family:var(--mono);text-transform:none;letter-spacing:0}
+.stage{background-color:var(--panel);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+.lnk{stroke-dasharray:3 5;opacity:.5}
+.lnk.act{stroke-dasharray:7 6;animation:dash .7s linear infinite;opacity:1}
+@keyframes dash{to{stroke-dashoffset:-26}}
+.node text{font:600 13px var(--sans)}
+.node text.s{font:11px var(--mono)}
+.cap{border-top:1px solid var(--line);font-size:13.5px;line-height:1.6;padding:10px 14px}
+.cap .up{font-size:10px}
+.ov{background:color-mix(in srgb,var(--page) 75%,transparent)}
+.card{border-color:var(--ink);font-size:14px}
+.card h2{font:600 20px/1.2 var(--sans);letter-spacing:-.01em}
+.card h3,.tbody h3{font-family:var(--cond);color:var(--muted);border-bottom-color:var(--line)}
+.opt{border-color:var(--bord)}
+.opt.bad{background:var(--fail-bg)}
+.fb,.reveal{background:var(--hover);border-left-color:var(--primary)}
+.dbar{border-color:var(--bord);height:22px}
+.dbar div{font-family:var(--cond);color:#fff}
+.fld{border-bottom-color:var(--line)}
+.fld .k{font-family:var(--cond)}
+.fld .v{font-family:var(--mono);font-size:12.5px}
+.fld .n{font-size:12.5px}
+.eg{border:0;background:var(--fill);color:var(--muted)}
+pre{background:var(--hover);border-color:var(--line);font-family:var(--mono)}
+.dleg{border-top:1px solid var(--line)}
+.ovp h2{font:600 26px/1.15 var(--sans);letter-spacing:-.01em}
+.ovp p{font-size:14px;line-height:1.6}
+.anal{border:1px dashed var(--bord);background:none;padding:8px 10px;font-size:13.5px;line-height:1.6}
+.ft th{border-top-color:var(--line);font-size:10px}
+.ft td{border-top-color:var(--line);font-family:var(--mono);font-size:12px}
+.badge.act{border:0}
+.ftab th{border-bottom:1px solid var(--line);font-size:10px}
+.ftab td{border-bottom-color:var(--line);font-family:var(--mono)}
+.ftab td.info{font-family:var(--sans);font-size:12.5px}
+.ftab tr.cur td{background:var(--hover)}
+.ftab tr.cur{box-shadow:inset 3px 0 0 var(--primary)}
+.ftab tr.fut td{opacity:.55;color:inherit}
+.ty{font-family:var(--cond);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:11px}
+.ctrls .play{color:var(--onpri);font-weight:700}
+.teach{top:58px;border-left:1px solid var(--line);border-top:2px solid var(--primary)}
+.teach .tabs{border-bottom:1px solid var(--line)}
+.ex{border-color:var(--line)}
+.ex textarea,.tb textarea{font-family:var(--sans);font-size:13px;border-color:var(--bord)}
+.fc button{background:var(--hover);border-color:var(--bord);font-family:var(--sans)}
+.fc button.flip{background:var(--green-bg);color:var(--green);font-weight:600}
+.tip{font-family:var(--sans);font-size:12px}
+.credit{margin-top:6px;font-size:11px;color:var(--muted)}
+.search{flex:0 1 250px;min-width:180px}
+.ptitle .muted{font:500 11px var(--cond);letter-spacing:.06em}
+.ctrls button{font:600 11px var(--cond);letter-spacing:.07em;height:28px;padding:0 12px}
+.ctrls .seg button{height:26px;padding:0 9px}
+@media (prefers-reduced-motion:reduce){.lnk.act{animation:none}}
+@media (max-width:820px){
+  .app{grid-template-rows:auto 1fr 52px}
+  .hdr{flex-wrap:wrap;padding:6px 12px;gap:8px}
+  .hide-sm{display:none!important}
+  .search{max-width:none;order:5;flex-basis:100%}
+  .main,.main.noL,.main.noR,.main.noB{display:block;position:relative}
+  .pane{position:absolute;inset:0;border:0;display:none}
+  .pane.show{display:flex}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);background:var(--panel);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tabbar button{border:0;border-right:1px solid var(--grid);border-radius:0;font-size:11px;text-transform:uppercase}
+  .dbody{grid-template-columns:1fr}
+  .teach{top:0}
+  .stool input[type=range]{width:80px}
+  .stage{overflow:auto}
+  .stage svg{min-width:640px;height:100%;min-height:340px}
+  .cap .ctrls{margin-top:8px}
+  .cap{max-height:46%;overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){.teach{transition:none}}
+@media (max-width:820px){
+  .app{grid-template-rows:auto 1fr 52px}
+  .hdr{padding:8px 12px}
+  .by,.hprog{display:none}
+  .logo b{font-size:16px}
+  .main,.main.noL,.main.noR,.main.noB{padding:8px}
+  .pane{inset:8px}
+  .main .flow{border-top:2px solid var(--primary)}
+  .teach{top:0}
+}
+
+ol.plain{list-style:none;padding:0;margin:0}ol.plain li{padding:4px 0;border-bottom:1px solid var(--line)}ol.plain .no{font-family:var(--mono);color:var(--muted);display:inline-block;min-width:34px}
+ol.sum{padding-left:20px;margin:4px 0}ol.sum li{margin:4px 0}
+/* ===== cloud explorer additions: zones, charts, grids ===== */
+.zone rect{fill:none;stroke:var(--bord);stroke-width:1.2;stroke-dasharray:6 4}
+.zone.region rect{stroke:var(--primary);stroke-opacity:.55;fill:var(--primary);fill-opacity:.035}
+.zone.az rect{fill:var(--panel);fill-opacity:.5}
+.zone text{font:600 10px var(--cond);letter-spacing:.12em;fill:var(--muted)}
+.zone.region text{fill:var(--primary)}
+.zone.zdead rect{stroke:var(--red);stroke-opacity:1;fill:var(--red);fill-opacity:.07;stroke-dasharray:none}
+.zone.zdead text{fill:var(--red)}
+.chart{border:1px solid var(--line);padding:10px 12px;margin:10px 0 14px;background:var(--panel)}
+.ch-t{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.ch-leg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;margin-bottom:6px}
+.ch-leg i{display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:middle}
+.ch-leg i.rg-Y,.ch-leg i.rg-P{height:12px;width:12px;border:1px solid var(--bord)}
+.ch-tv{margin-left:auto}
+.ch-box{position:relative}
+svg.ch{width:100%;height:auto;display:block}
+.ch-grid{stroke:var(--line);stroke-width:1}
+.ch-ax{font:10px var(--mono);fill:var(--muted)}
+.ch-lab{font:600 11px var(--sans);fill:var(--text)}
+.ch-x{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.ch-short{fill:var(--red);fill-opacity:.08}
+.ch-tip{position:absolute;top:8px;background:var(--panel);border:1px solid var(--bord);padding:6px 8px;font-size:12px;min-width:150px;pointer-events:none}
+.ch-tip i{display:inline-block;width:8px;height:8px;margin-right:6px}
+.tscroll{overflow-x:auto;max-width:100%}
+table.rgrid{border-collapse:collapse;width:100%;font-size:12px;min-width:420px}
+.rgrid th,.rgrid td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+.rgrid th:first-child{text-align:left;font-weight:500}
+.rgrid tr:first-child th{font:600 11px var(--cond);letter-spacing:.08em;text-transform:uppercase}
+.rg-Y{background:var(--sel);color:var(--primary);font-weight:600}
+.rg-P{background:var(--fill);color:var(--muted)}
+table.cmp{min-width:560px}
+table.cmp td{vertical-align:top}
+.ex pre{white-space:pre;overflow-x:auto}
+.rg-S{background:transparent;color:var(--text)}
+.ch-leg i.rg-S{height:12px;width:12px;border:1px solid var(--bord)}
+
+/* log-scale bar chart */
+.hb{position:relative;margin:8px 0 4px;padding:0 0 22px}
+.hb-grid{position:absolute;inset:0 0 22px 0;pointer-events:none}
+.hb-grid i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.hb-g{position:relative;font:600 12px var(--sans);color:var(--text);margin:10px 0 3px}
+.hb-r{position:relative;height:20px;margin:2px 0}
+.hb-b{position:absolute;left:0;top:3px;height:14px;border-radius:1px}
+.hb-l{position:absolute;top:2px;font:11px var(--mono);color:var(--text);white-space:nowrap}
+.hb-l.in{left:6px;color:#fff;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
+.hb-ax{position:absolute;left:0;right:0;bottom:0;height:18px}
+.hb-ax span{position:absolute;transform:translateX(-50%);font:10px var(--mono);color:var(--muted);white-space:nowrap}
+.hb-ax span:first-child{transform:none}.hb-ax span:last-child{transform:translateX(-100%)}
+@media (max-width:600px){.hb-ax span:nth-child(even){display:none}.hb-l{font-size:10px}}
+.hb-n{position:relative;font:11px var(--sans);color:var(--muted);margin:-1px 0 4px}
+/* nodark: light only for now */
+#theme{display:none!important}
+</style>
+<div class="app" id="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="slab"><path d="M0,-20 L30,-5 L0,10 L-30,-5 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-30,-5 L0,10 L0,18 L-30,3 Z M30,-5 L0,10 L0,18 L30,3 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></g>
+    <symbol id="sym-fleet" viewBox="-40 -44 80 80" overflow="visible"><use href="#slab" y="16"/><use href="#slab" y="2"/><use href="#slab" y="-12"/><circle cx="-18" cy="-6" r="1.6" fill="currentColor"/><circle cx="-18" cy="8" r="1.6" fill="currentColor"/><circle cx="-18" cy="22" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="sym-gateway" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="4"/><path d="M-12,-12 L8,-2 M4,-6 L8,-2 L3,-1 M12,-6 L-8,4 M-4,0 L-8,4 L-3,5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-cylinder" viewBox="-40 -40 80 80" overflow="visible"><path d="M-26,-16 L-26,18 A26,9 0 0 0 26,18 L26,-16" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><path d="M-26,1 A26,9 0 0 0 26,1" fill="none" stroke="currentColor" stroke-width="1.2"/><ellipse cx="0" cy="-16" rx="26" ry="9" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-chip" viewBox="-40 -40 80 80" overflow="visible"><path d="M-24,-2 L-34,-7 M-12,4 L-22,-1 M24,-2 L34,-7 M12,4 L22,-1 M-12,-14 L-22,-19 M12,-14 L22,-19" stroke="currentColor" stroke-width="1.5"/><path d="M0,-18 L24,-6 L0,6 L-24,-6 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><path d="M-24,-6 L0,6 L0,12 L-24,0 Z M24,-6 L0,6 L0,12 L24,0 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><path d="M0,-11 L10,-6 L0,-1 L-10,-6 Z" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-cloud" viewBox="-40 -40 80 80" overflow="visible"><path d="M-24,14 C-36,14 -36,-2 -24,-2 C-24,-16 -6,-20 0,-10 C6,-22 26,-18 24,-4 C36,-4 36,14 24,14 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-laptop" viewBox="-40 -40 80 80" overflow="visible"><path d="M-26,-26 L6,-10 L6,14 L-26,-2 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-20,-18 L0,-8 M-20,-12 L-6,-5 M-20,-6 L-2,3" stroke="currentColor" stroke-width="1.2"/><path d="M6,14 L-26,-2 L-6,-12 L26,4 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-tray" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="4"/><path d="M-14,-6 L-4,-1 M-6,-10 L4,-5 M2,-14 L12,-9" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="sym-person" viewBox="-40 -40 80 80" overflow="visible"><ellipse cx="0" cy="16" rx="24" ry="10" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-group" viewBox="-40 -40 80 80" overflow="visible"><ellipse cx="0" cy="18" rx="32" ry="10" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><g transform="translate(-14,2) scale(.75)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></g><g transform="translate(14,2) scale(.75)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></g><g transform="translate(0,8) scale(.8)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--fill)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--fill)" stroke="currentColor" stroke-width="2"/></g></symbol>
+    <symbol id="sym-doc" viewBox="-40 -40 80 80" overflow="visible"><path d="M-22,-8 L4,-22 L26,-10 L0,4 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-22,-8 L0,4 L0,12 L-22,0 Z M26,-10 L0,4 L0,12 L26,-2 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-10,-9 L6,-17 M-5,-6 L13,-15 M0,-3 L14,-10" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-scale" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="10"/><path d="M0,0 L0,-26 M-22,-20 L22,-20" stroke="currentColor" stroke-width="1.5"/><path d="M-22,-20 L-30,-6 L-14,-6 Z M22,-20 L14,-8 L30,-8 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-chart" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="10"/><path d="M-16,4 L-16,-8 L-10,-5 L-10,7 Z M-4,10 L-4,-12 L2,-9 L2,13 Z M8,16 L8,-22 L14,-19 L14,19 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-rocket" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="12"/><path d="M0,-30 C10,-20 10,-4 6,4 L-6,4 C-10,-4 -10,-20 0,-30 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="-14" r="3.5" fill="var(--fill)" stroke="currentColor" stroke-width="1.3"/><path d="M-6,0 L-13,8 L-6,6 M6,0 L13,8 L6,6" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="sym-lens" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="12"/><circle cx="-3" cy="-12" r="11" fill="var(--panel)" stroke="currentColor" stroke-width="1.6"/><path d="M5,-4 L15,6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="sym-phone" viewBox="-40 -40 80 80" overflow="visible"><path d="M-14,-30 L10,-18 L10,22 L-14,10 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10,-18 L16,-21 L16,19 L10,22 Z M-14,-30 L-8,-33 L16,-21 L10,-18 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-8,-18 L4,-12 L4,4 L-8,-2 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/><path d="M-6,-13 L2,-3" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-lake" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="14"/><use href="#slab" y="0"/><path d="M0,-34 L30,-19 L0,-4 L-30,-19 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-16,-20 Q-8,-25 0,-20 T16,-20 M-10,-14 Q-2,-19 6,-14" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  </defs>
+</svg>
+
+<header class="hdr">
+  <div class="logo">
+    <svg width="36" height="36" viewBox="-40 -46 80 86" aria-hidden="true" style="color:var(--primary)"><use href="#sym-cylinder"/></svg>
+    <div><b>SAP HANA <i>EXPLORER</i></b><small>SAP HANA and SAP data for analytics, for work and interviews</small></div>
+  </div>
+  <div class="seg hide-sm" id="layers" role="group" aria-label="Highlight layer"></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search steps, terms…" aria-label="Search steps and terms" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div class="results" id="results" hidden></div>
+  </div>
+  <span class="sp"></span>
+  <div class="by"><span>Designed by</span><b>Suman Mondal</b></div>
+  <span class="hprog" id="hProg"></span>
+  <div class="hbtns">
+    <button id="tL" class="hide-sm" aria-pressed="true" title="Toggle catalog">CAT</button>
+    <button id="tR" class="hide-sm" aria-pressed="true" title="Toggle overview">OVR</button>
+    <button id="tB" class="hide-sm" aria-pressed="true" title="Toggle flow table">FLOW</button>
+    <button id="teachBtn">TEACH</button>
+    <button id="theme" title="Switch light or dark" aria-label="Switch light or dark">◐</button>
+  </div>
+</header>
+
+<div class="main" id="main">
+  <aside class="pane cat" id="pCat">
+    <div class="ptitle">Modules <span class="sp"></span><span class="muted" id="catCount"></span></div>
+    <div class="tabs" id="catTabs"></div>
+    <div class="scroll" id="catList"></div>
+    <div class="prog"><span class="up">Progress</span> <span id="progTxt"></span><div class="bar"><i id="progBar"></i></div></div>
+  </aside>
+
+  <section class="pane scene show" id="pScene">
+    <div class="stool">
+      <div class="seg" role="group" aria-label="View"><button id="vArch" aria-pressed="true">Architecture</button><button id="vSeq" aria-pressed="false">Sequence</button></div>
+      <label>What breaks <select id="fail"></select></label>
+      <label>Load <input id="load" type="range" min="0" max="100" value="50" aria-label="Use cases in flight at once"><span id="loadTxt" style="min-width:86px"></span></label>
+    </div>
+    <div class="stage" id="stage"><svg id="svg" viewBox="0 0 880 545" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Architecture scene"></svg></div>
+    <div class="cap" aria-live="polite">
+      <div class="row"><span class="up muted" id="capStep">Ready</span><div class="seg depth" id="depth" role="group" aria-label="Depth"></div></div>
+      <div id="capTxt"></div>
+      <div class="why" id="capWhy"></div>
+      <div class="fix" id="capFix" hidden></div>
+    </div>
+    <div class="dec" id="dec" hidden></div>
+    <div class="ov" id="ov" hidden></div>
+  </section>
+
+  <aside class="pane over" id="pOver">
+    <div class="ptitle">Overview <span class="sp"></span><span class="badge act">Active</span></div>
+    <div class="scroll"><div class="ovp" id="ovBody"></div></div>
+  </aside>
+
+  <section class="pane flow" id="pFlow">
+    <div class="ptitle">Flow <span class="muted" id="flowMeta" style="text-transform:none;letter-spacing:0"></span><span class="sp"></span>
+      <div class="ctrls">
+        <div class="seg" id="speed" role="group" aria-label="Speed"></div>
+        <button id="bBack" aria-label="Back one step">◀ BACK</button>
+        <button id="bPlay" class="play">▶ PLAY</button>
+        <button id="bStep">STEP ▶</button>
+        <button id="bReset">RESET</button>
+      </div>
+    </div>
+    <div class="scroll"><table class="ftab"><thead><tr><th>No.</th><th>When</th><th>From</th><th>To</th><th>Type</th><th>Info</th><th>Duration</th></tr></thead><tbody id="ftBody"></tbody></table></div>
+  </section>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-p="pCat">Modules</button><button data-p="pScene" class="on">Scene</button><button data-p="pOver">Overview</button><button data-p="pFlow">Flow</button>
+</nav>
+
+<aside class="teach" id="teach" aria-label="Teach panel">
+  <div class="ptitle">Teach · <span id="tMod"></span><span class="sp"></span><button id="tClose" aria-label="Close teach panel">✕</button></div>
+  <div class="tabs" id="tTabs"></div>
+  <div class="tbody" id="tBody"></div>
+</aside>
+<div class="tip" id="tip" hidden></div>
+</div>
+<script>
+/* ===== SAP HANA COURSE DATA: config, roadmap, tracker (part A) ===== */
+(function () {
+  var DAY = 86400000, BASE = 9 * 3600 * 1000 + 14 * 60000; /* scene clock starts 2 Dec 09:14:00.000 IST */
+  function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = "0" + n; return n; }
+  window.COURSE = {
+    title: "SAP HANA",
+    current: "m1",
+    storeKey: "hanax-",
+    types: { req: "Query / request", resp: "Result / response", write: "Write / persist", hit: "Column scan", fail: "Failure" },
+    fmtDur: function (v) {
+      v = v || 0;
+      if (v < 1) return (Math.round(v * 10) / 10) + " ms";
+      if (v < 1000) return Math.round(v) + " ms";
+      if (v < 60000) return (Math.round(v / 100) / 10) + " s";
+      if (v < 3600000) return (Math.round(v / 6000) / 10) + " min";
+      return (Math.round(v / 360000) / 10) + " h";
+    },
+    fmtAt: function (v) {
+      var t = BASE + (v || 0), d = Math.floor(t / DAY), r = t % DAY;
+      return (2 + d) + " Dec " + pad(Math.floor(r / 3600000)) + ":" + pad(Math.floor(r / 60000) % 60) + ":" + pad(Math.floor(r / 1000) % 60) + "." + pad(Math.floor(r) % 1000, 3);
+    },
+    layers: [["all", "All"], ["users", "Users + apps"], ["engine", "SQL + modelling"], ["store", "Column store"], ["disk", "Persistence"]],
+    groups: [["all", "All"], ["core", "Core"], ["model", "SAP data + modelling"], ["out", "Integration"], ["ops", "Operations"]],
+    factLabels: [["problem", "Problem it solves"], ["useWhen", "Use when"], ["avoidWhen", "Avoid when"], ["numbers", "Typical numbers"], ["tools", "Common tools"], ["failsHow", "Fails how"]],
+    upcomingNote: "Modules open one at a time. Finish this one, take the 5-question quiz, send me your score and your teach-back in chat, then say \"next module\". The new module is added to this same Explorer, and earlier modules stay playable as revision notes.",
+    searchHint: "No match. Try column store, row store, dictionary, delta, main, delta merge, savepoint, redo log, calculation view, CDS, ACDOCA, partition, pruning or OOM.",
+    roadmap: [
+      { id: "m1", n: "1", title: "Foundations: one query through SAP HANA", group: "core", gist: "In-memory column store, dictionary compression, main and delta storage, a calculation view, partition pruning, persistence with redo log and savepoints, delta merge", status: "active" },
+      { id: "m2", n: "2", title: "SAP data for analysts", group: "model", gist: "S/4HANA's core tables (ACDOCA, BKPF, VBAK/VBAP, MARA, KNA1), company codes, fiscal periods, currencies, and CDS views as the readable layer" },
+      { id: "m3", n: "3", title: "HANA SQL and SQLScript", group: "core", gist: "SQL on HANA, window functions, table functions and procedures in SQLScript, EXPLAIN PLAN and the plan visualizer" },
+      { id: "m4", n: "4", title: "Calculation views and modelling", group: "model", gist: "Dimension and cube views, star joins, hierarchies, currency conversion, input parameters, HDI containers, when to use CDS instead" },
+      { id: "m5", n: "5", title: "Performance and memory", group: "ops", gist: "Partitioning and pruning, join engines, delta merge tuning, memory sizing, workload classes, statement memory limits, reading expensive statements" },
+      { id: "m6", n: "6", title: "Getting SAP data out", group: "out", gist: "ODP and CDS extraction, SLT replication, SAP Datasphere and Business Data Cloud, landing SAP data in Fabric, Databricks or Snowflake, licensing rules to know" },
+      { id: "m7", n: "7", title: "Security and governance", group: "out", gist: "Users and roles, analytic privileges (row-level security), data masking and anonymisation, auditing, GDPR and DPDP considerations" },
+      { id: "m8", n: "8", title: "BW/4HANA, SAP Analytics Cloud and Power BI", group: "out", gist: "Where SAP's own analytics fits, live vs import connections, semantic consistency between SAP and non-SAP reporting" },
+      { id: "m9", n: "9", title: "Running HANA", group: "ops", gist: "HANA Cloud vs on-premise, backups and recovery, system replication for high availability, monitoring views, upgrades" },
+      { id: "m10", n: "10", title: "Case study and the interview round", group: "ops", gist: "Design the analytics path for an OTT company's SAP finance data into a modern lakehouse; common SAP data interview questions" }
+    ],
+    tracker: {
+      rows: [
+        ["Course", "SAP HANA · 10 modules · started 21 Nov 2026"],
+        ["Now", "Module 1 · Foundations: one query through SAP HANA"],
+        ["Modules done", "0 of 10"],
+        ["Hands-on labs", "0 of 1 · Lab 1: column tables, memory and plans on SAP HANA Cloud (free tier)"],
+        ["Quizzes", "None taken · Quiz 1 (5 questions) is in the Teach panel"]
+      ],
+      weak: ["Not measured yet. Your pre-check, quiz score and exercise answers set the baseline."],
+      note: "Updated after every module from your actual answers. Under 4 of 5 on a quiz means I re-teach the weak part before the next module."
+    },
+    modules: {}
+  };
+})();
+/* ===== Module 1 core: overview, scene layout, load model (part B) ===== */
+window.COURSE.modules.m1 = {
+  id: "m1",
+  label: "Module 1",
+  duration: "about 35 minutes plus a 45-minute lab",
+  title: "One query through SAP HANA",
+  subtitle: "An ad-sales invoice posts in SAP S/4HANA, and 12 seconds later a finance dashboard includes it, from the same in-memory tables",
+  scenario: "It is 09:14 on 2 December, day 2 of the November close, at an OTT company that runs its finance on SAP S/4HANA. At 09:14:58 the billing team posts an ad-sales invoice for an advertiser: the journal entry lines go into ACDOCA, the universal journal, a table of 2.3 billion rows held in memory as columns. The new rows land in a small write-friendly delta store and the commit is written to the redo log on disk. Twelve seconds later you open the Power BI report 'Ad revenue by advertiser, November' in DirectQuery mode. Power BI sends SQL to a calculation view; HANA's optimiser prunes to the 2026 partition, reads just six of ACDOCA's hundreds of columns, compares dictionary codes instead of text, scans main and delta in parallel across 64 cores and returns 1,240 rows in 62 ms, including the invoice posted a moment ago. Later a background delta merge folds the new rows into the compressed main store, and a savepoint writes changed pages to disk. The decode shows the real SQL, plan, monitoring view or posting at every hop.",
+  fits: "Module 1 is the map. ACDOCA and the advertiser master data become Module 2 (SAP data for analysts), the SQL and the plan become Module 3, the calculation view becomes Module 4, partitioning, merges and memory become Module 5, the alternative of copying this data to your lakehouse becomes Module 6, the question of who may see which company code becomes Module 7, Power BI vs SAP Analytics Cloud becomes Module 8, and the redo log and savepoints lead to Module 9 (running HANA).",
+  whyDefault: "Most confusion about SAP HANA for analytics people, 'is it just a database?', 'why is it so fast on billions of rows?', 'why does memory keep growing?', 'can I just connect Power BI to it?', comes from not seeing how a column store, its delta and its persistence work together. Following one posting and one query end to end gives you that picture before modelling or extraction.",
+  goal: [
+    "Explain what SAP HANA is: an in-memory, column-oriented database that runs SAP S/4HANA's transactions and analytics on the same data",
+    "Explain columnar storage with dictionary compression, and why an analytical query reads only the columns it needs",
+    "Explain main and delta storage, why new rows are visible immediately, and what a delta merge is",
+    "Explain how in-memory data survives a power cut (redo log and savepoints), and what a calculation view and partition pruning do for a query"
+  ],
+  essential: [
+    ["Essential", "SAP HANA keeps data in memory and stores most business tables column by column, not row by row"],
+    ["Essential", "Each column is dictionary-compressed: distinct values are stored once and rows hold small integer codes"],
+    ["Essential", "Writes go to a delta store; reads combine main and delta, so committed data is visible at once; a delta merge folds delta into main"],
+    ["Essential", "Durability: every commit writes the redo log to disk; savepoints regularly write changed data pages to disk; restart = last savepoint + log replay"],
+    ["Essential", "S/4HANA runs on HANA: ACDOCA (universal journal) holds every finance posting line, so finance reporting can query live data"],
+    ["Essential", "Calculation views and CDS views are the modelling layer analysts should query, not raw tables"],
+    ["Good to know", "Partitioning large tables (by fiscal year, for example) lets the optimiser skip whole partitions"],
+    ["Good to know", "HANA Cloud is the managed service on SAP BTP; SAP Datasphere and Business Data Cloud build on it for analytics"],
+    ["Optional now", "SQLScript, HDI containers, system replication and licensing details. Later modules"]
+  ],
+  preCheck: [
+    { q: "A query sums net revenue by advertiser for one month from a 2.3-billion-row finance table with about 500 columns. Why is a column store good at this?",
+      options: ["It keeps every row's columns together, so each row is read in one go", "It reads only the handful of columns the query uses, each stored contiguously and compressed", "It caches every possible query result in advance"], answer: 1,
+      explain: "An analytical query touches a few columns of many rows. A column store reads just those columns, which are compressed well because each column holds similar values. A row store would drag all 500 columns of each row through memory." },
+    { q: "An invoice is posted in S/4HANA and committed. A dashboard queries the same table 12 seconds later. Does it include the invoice?",
+      options: ["No, not until the nightly data warehouse load", "Yes: committed rows are visible immediately, from the delta store", "Only after the next delta merge"], answer: 1,
+      explain: "HANA reads main and delta together with consistent snapshots. The delta merge is a background reorganisation for efficiency; it does not decide visibility. This is why S/4HANA can report on live transactions." },
+    { q: "HANA keeps the data in memory. The server loses power right after a commit. What happens to that committed invoice?",
+      options: ["It is lost, because memory is volatile", "It survives: the commit was written to the redo log on disk, and restart replays the log on top of the last savepoint", "It survives only if a savepoint ran after it"], answer: 1,
+      explain: "In-memory does not mean memory only. A commit returns only after the redo log entry is on persistent storage. On restart HANA loads the last savepoint and replays the log, so committed work is recovered." }
+  ],
+  analogy: {
+    text: "Think of the finance team's ledger kept not as one thick book of full entries, but as a cabinet of separate cards per column: one card set for 'company code', one for 'account', one for 'amount', all kept open on a huge desk (memory) so nobody walks to the archive. Instead of writing 'Kolkata Media Pvt Ltd' a million times, the advertiser card set has a legend at the front, 'Kolkata Media = 4,117', and each line just says 4,117 (dictionary compression). New entries during the day go on a small clipboard beside the cards (delta), so writing is fast and anyone reading checks both cards and clipboard. In a quiet moment a clerk rewrites the cards with the clipboard folded in (delta merge). Every entry is also copied immediately into a fireproof logbook (redo log), and every few minutes a photocopy of the changed cards goes to the safe (savepoint), so a fire loses nothing that was committed. A reader asking 'November ad revenue by advertiser' only lifts three or four card sets and skips every drawer for other years (partition pruning).",
+    breaksWhen: "A desk has unlimited patience; memory does not. If the clipboard grows for weeks without being folded in, or someone asks a question that copies the whole cabinet onto the desk, HANA runs out of memory, which is the commonest real HANA incident."
+  },
+  overview: {
+    simple: "SAP HANA is SAP's database. It is the engine under SAP S/4HANA, the system many large companies use for finance, sales and supply chain. Its big idea is to keep data in memory and store business tables column by column, compressed, so it can both record transactions (an invoice being posted) and answer analytical questions (revenue by advertiser this month) on the same data, at the same time. That is why a finance dashboard on S/4HANA can show an invoice seconds after it is posted, without a nightly copy into a separate warehouse. For an analytics person, HANA is also where your company's SAP data lives, so knowing how it stores and serves data helps you query it well and get it out safely.",
+    detailed: "HANA is an in-memory relational database with a row store (for small, frequently updated configuration tables) and a column store (for almost all business data). Each column of a column table consists of a main fragment, read-optimised, with a sorted dictionary of distinct values and a bit-packed vector of value IDs (often with further compression such as run-length or prefix encoding), and a delta fragment, write-optimised, with an unsorted dictionary appended to as rows arrive. Inserts, updates (new version) and deletes go to the delta; MVCC gives each statement a consistent snapshot across main and delta. A delta merge, triggered automatically by size and time rules or manually, builds a new main from old main plus delta, then switches over. Queries are parsed by the SQL processor in the index server; calculation views (graphical models deployed in HDI containers) and CDS views are unfolded into the plan; the optimiser pushes filters down, prunes partitions (range, hash or round-robin partitioning, up to 2 billion rows per partition), chooses join and aggregation strategies and executes in parallel across cores with SIMD scans on value IDs. Persistence: each commit synchronously writes redo log buffers to the log volume; savepoints (every 300 s by default) write changed pages to data volumes; restart loads the last savepoint and replays the log. Column tables can be loaded fully or on demand into memory, and native storage extension lets warm data live on disk.",
+    interview: "Describe HANA as an in-memory, columnar, HTAP database: one copy of data serving S/4HANA transactions and live analytics. Explain why columnar plus dictionary encoding suits analytics (few columns, compressed, SIMD scans on integer codes), and how writes stay fast (delta store) with delta merges reorganising in the background. Make durability explicit: redo log on commit plus savepoints, plus system replication for high availability. Then talk like someone who has used SAP data: query released CDS views or calculation views rather than raw tables, respect company code and fiscal period semantics, use analytic privileges for row-level security, avoid heavy ad-hoc extraction from the production ERP database, and know the extraction options (ODP-based CDS extraction, SLT, SAP Datasphere, Business Data Cloud) and that licensing often restricts direct third-party access to the S/4HANA database. Name common incidents: out-of-memory from huge intermediate results, a delta store that never merged, unpruned queries scanning every year, and DirectQuery dashboards sending unaggregated queries."
+  },
+  tradeoffs: [
+    "In-memory columnar storage makes analytical scans and aggregations very fast, but memory is the most expensive resource; data volume and growth must be planned and cold data aged out",
+    "Running analytics directly on S/4HANA gives live numbers with no copy, but heavy reporting competes with transactions; many companies offload broad analytics to Datasphere, BW/4HANA or a lakehouse",
+    "The delta store makes writes cheap, but a large unmerged delta slows reads and uses memory; merges cost CPU and temporary memory while they run",
+    "Calculation views give a governed, reusable semantic layer, but complex stacked views can be hard to debug and can defeat optimisations; CDS views are now SAP's preferred layer for S/4HANA",
+    "DirectQuery from Power BI keeps numbers live and data in SAP, but every click becomes a HANA query; import mode is cheaper per click but stale between refreshes"
+  ],
+  facts: {
+    problem: "Companies used to run transactions in one database and analytics in another, copied overnight, so finance saw yesterday's numbers and kept aggregate tables in sync by hand. HANA keeps one in-memory, columnar copy fast enough for both, so reports run on live transactional data.",
+    useWhen: "Your company runs SAP S/4HANA or SAP BW/4HANA (HANA is required), you need live operational reporting on SAP data, you build models in SAP Datasphere or HANA Cloud, or you need very fast analytics on large, wide business tables close to SAP applications.",
+    avoidWhen: "You only need a general-purpose analytics warehouse with no SAP ties (cloud warehouses are usually cheaper per terabyte), the data is mostly semi-structured or files (a lakehouse fits better), or your queries would pull whole tables out of a production ERP every hour.",
+    numbers: "E.G. ACDOCA 2.3 billion rows, about 380 GB in memory after compression; 2026 partition 410 M rows; a pruned 6-column scan over 410 M rows on 64 cores in tens of milliseconds; savepoint every 300 s by default; auto merge typically when delta reaches a size or row threshold; dictionary compression often 3 to 10× on business data.",
+    tools: "SAP HANA (on-premise 2.0) and SAP HANA Cloud, SAP HANA cockpit and database explorer, SAP Business Application Studio (calculation views, HDI), SQLScript, ABAP CDS views in S/4HANA, SAP Datasphere, SAP Business Data Cloud, SAP Analytics Cloud, SAP BW/4HANA, the Power BI SAP HANA connector. Product names and editions change; check current SAP documentation and your licence.",
+    failsHow: "Out-of-memory errors from huge intermediate results or cartesian joins; delta stores that grow because auto merge was switched off; queries that scan every fiscal year because the filter cannot be pushed down; analytical tables created as row tables; DirectQuery dashboards firing unaggregated queries; extraction jobs overloading the production ERP; users seeing other company codes without analytic privileges."
+  },
+  layers: { users: ["you", "pbi", "erp"], engine: ["sql", "calc", "optim"], store: ["main", "delta"], disk: ["log", "vol"] },
+  seqOrder: ["erp", "you", "pbi", "sql", "calc", "optim", "main", "delta", "log", "vol"],
+  zones: [
+    { id: "usrz", x: 12, y: 18, w: 128, h: 470, label: "USERS + APPS", cls: "az" },
+    { id: "engz", x: 148, y: 18, w: 236, h: 470, label: "HANA INDEX SERVER · SQL", cls: "region" },
+    { id: "memz", x: 392, y: 18, w: 250, h: 470, label: "COLUMN STORE · IN MEMORY", cls: "region" },
+    { id: "diskz", x: 650, y: 18, w: 218, h: 470, label: "PERSISTENCE · DISK", cls: "az" }
+  ],
+  nodes: [
+    { id: "you", kind: "person", label: "You", short: "You", sub: "finance analytics", x: 76, y: 105 },
+    { id: "pbi", kind: "chart", label: "Power BI", short: "Power BI", sub: "DirectQuery", x: 76, y: 270 },
+    { id: "erp", kind: "laptop", label: "S/4HANA billing", short: "S/4 billing", sub: "posts invoices", x: 76, y: 430 },
+    { id: "sql", kind: "gateway", label: "SQL processor", short: "SQL", sub: "index server · HN1", x: 266, y: 105 },
+    { id: "calc", kind: "lens", label: "Calculation view", short: "Calc view", sub: "CV_AD_REVENUE", x: 266, y: 265 },
+    { id: "optim", kind: "chip", label: "Optimiser + engine", short: "Optimiser", sub: "64 cores · parallel", x: 266, y: 425 },
+    { id: "main", kind: "cylinder", label: "ACDOCA main", short: "ACDOCA main", sub: "2.3 bn rows · compressed", x: 517, y: 165 },
+    { id: "delta", kind: "tray", label: "ACDOCA delta", short: "ACDOCA delta", sub: "recent writes", x: 517, y: 390 },
+    { id: "log", kind: "doc", label: "Redo log volume", short: "Redo log", sub: "written on commit", x: 760, y: 150 },
+    { id: "vol", kind: "fleet", label: "Data volume", short: "Data volume", sub: "savepoint every 300 s", x: 760, y: 390 }
+  ],
+  links: [
+    { from: "erp", to: "sql" }, { from: "you", to: "pbi" }, { from: "pbi", to: "sql" }, { from: "sql", to: "calc" }, { from: "calc", to: "optim" },
+    { from: "optim", to: "main" }, { from: "optim", to: "delta" }, { from: "sql", to: "delta" }, { from: "sql", to: "log" },
+    { from: "delta", to: "main" }, { from: "main", to: "vol" }, { from: "optim", to: "sql" }
+  ],
+  infoAt: [14, 508],
+  load: { min: 1, max: 600, start: 40, unit: "dashboard users clicking at once (DirectQuery)" },
+  loadModel: function (u, f) {
+    var use = {}, id = f && f.id, qps = u * 0.5, cpuMs = 62 * 24, cores = 64,
+      cpu = qps * cpuMs / 1000 / cores, mem = 0.62 + u * 0.0004;
+    use.optim = Math.min(1.4, cpu); use.sql = Math.min(1.3, qps / 400); use.main = Math.min(1.3, mem);
+    use.calc = 0.1; use.delta = 0.15; use.log = 0.1; use.vol = 0.1; use.pbi = 0.1; use.you = 0.05; use.erp = 0.1;
+    if (id === "delta") { use.delta = 1.2; use.optim = Math.min(1.4, cpu * 20 + 0.6); }
+    if (id === "row") use.optim = Math.min(1.4, cpu * 40 + 0.8);
+    if (id === "oom") use.main = 1.3;
+    var over = Object.keys(use).some(function (q) { return use[q] != null && use[q] >= 1; });
+    return { use: use, ok: !over,
+      line1: u + " USERS · ≈ " + Math.round(qps * 10) / 10 + " QUERIES/S · EACH ≈ 62 MS × 24 THREADS · CPU ≈ " + Math.round(cpu * 100) + "% OF 64 CORES · MEMORY ≈ " + Math.round(mem * 100) + "% OF ALLOCATION",
+      line2: id === "delta" ? "Every query also scans a 120 M-row unsorted delta: the same users now need about 20× the CPU" :
+        id === "row" ? "A row table makes each query read whole rows: CPU per query explodes, whatever the user count" :
+        id === "oom" ? "One runaway statement holds most of the memory: other users' queries and even postings start failing" :
+        use.optim >= 1 ? "CPU saturated: queries queue and the close dashboard crawls. Use import mode or aggregates for broad audiences, workload classes to protect transactions" :
+        u > 200 ? "E.G. heavy for a production ERP: consider serving this audience from a replicated copy (Datasphere or a lakehouse) rather than S/4HANA itself" :
+        "E.G. comfortable: pruned, few-column scans keep each click cheap" };
+  },
+  steps: []
+};
+/* ===== CHARTS: compare tab (line chart with hover, responsibility grid, tables) ===== */
+(function () {
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var W = 640, H = 250, L = 40, R = 118, T = 14, B = 30;
+  function X(i, n) { return L + (W - L - R) * i / (n - 1); }
+  function Y(v, max) { return T + (H - T - B) * (1 - v / max); }
+
+  function line(E) {
+    var n = E.hours.length, max = 60, h = "";
+    h += "<div class='chart'><div class='ch-t'><b>" + esc(E.title) + "</b><span class='muted'>" + esc(E.sub) + "</span></div>";
+    h += "<div class='ch-leg'>" + E.series.map(function (s) { return "<span><i style='background:" + s.color + (s.dash ? ";background:repeating-linear-gradient(90deg," + s.color + " 0 6px,transparent 6px 9px)" : "") + "'></i>" + esc(s.name) + "</span>"; }).join("") + "<button class='ch-tv' data-tv>Table view</button></div>";
+    h += "<div class='ch-box'><svg class='ch' viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(E.title) + "'>";
+    [0, 15, 30, 45, 60].forEach(function (v) { var y = Y(v, max); h += "<line x1='" + L + "' x2='" + (W - R) + "' y1='" + y + "' y2='" + y + "' class='ch-grid'/><text x='" + (L - 6) + "' y='" + (y + 4) + "' text-anchor='end' class='ch-ax'>" + v + "k</text>"; });
+    [0, 6, 12, 18, 23].forEach(function (i) { h += "<text x='" + X(i, n) + "' y='" + (H - 10) + "' text-anchor='middle' class='ch-ax'>" + String(i).padStart(2, "0") + ":00</text>"; });
+    /* shortfall band: demand above fixed on-prem capacity */
+    var d = E.series[0].values, cap = E.series[1].values[0], pts = [];
+    d.forEach(function (v, i) { if (v > cap) pts.push(i); });
+    if (pts.length) {
+      var a = pts[0] - 0.5, b = pts[pts.length - 1] + 0.5;
+      h += "<rect x='" + X(a, n) + "' y='" + T + "' width='" + (X(b, n) - X(a, n)) + "' height='" + (H - T - B) + "' class='ch-short'/><text x='" + ((X(a, n) + X(b, n)) / 2) + "' y='" + (T + 12) + "' text-anchor='middle' class='ch-ax' style='fill:var(--red)'>ON-PREM SHORT</text>";
+    }
+    E.series.forEach(function (s) {
+      var p = s.values.map(function (v, i) { return (i ? "L" : "M") + X(i, n).toFixed(1) + "," + Y(v, max).toFixed(1); }).join("");
+      h += "<path d='" + p + "' fill='none' stroke='" + s.color + "' stroke-width='2' stroke-linejoin='round'" + (s.dash ? " stroke-dasharray='" + s.dash + "'" : "") + "/>";
+    });
+    var ends = E.series.map(function (s) { return { s: s, y: Y(s.values[n - 1], max) }; }).sort(function (p, q) { return p.y - q.y; });
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
+    ends.forEach(function (e) { h += "<text x='" + (W - R + 8) + "' y='" + (e.y + 4) + "' class='ch-lab'>" + esc(e.s.name) + "</text>"; });
+    h += "<line class='ch-x' x1='0' x2='0' y1='" + T + "' y2='" + (H - B) + "' visibility='hidden'/><g class='ch-dots'></g>";
+    h += "<rect class='ch-hit' x='" + L + "' y='" + T + "' width='" + (W - L - R) + "' height='" + (H - T - B) + "' fill='transparent'/></svg><div class='ch-tip' hidden></div></div>";
+    h += "<table class='ft ch-tab' hidden><tr><th>Hour</th>" + E.series.map(function (s) { return "<th>" + esc(s.name) + "</th>"; }).join("") + "</tr>" +
+      E.hours.map(function (hr, i) { return "<tr><td>" + String(hr).padStart(2, "0") + ":00</td>" + E.series.map(function (s) { return "<td>" + s.values[i] + "k</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+    h += "<p class='muted' style='margin:6px 0 0'><b>How to read it:</b> " + esc(E.read) + "</p></div>";
+    return h;
+  }
+
+  function grid(G) {
+    var lab = G.lab || { Y: "You", P: "Provider", S: "Shared" };
+    var h = "<div class='chart'><div class='ch-t'><b>" + esc(G.title || "Shared responsibility by service model") + "</b><span class='muted'>" + esc(G.sub || "Who manages each layer") + "</span></div><div class='ch-leg'>" + Object.keys(lab).map(function (k) { return "<span><i class='rg-" + k + "'></i>" + esc(lab[k]) + "</span>"; }).join("") + "</div>";
+    h += "<div class='tscroll'><table class='rgrid'><tr><th></th>" + G.cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+    G.layers.forEach(function (l, r) { h += "<tr><th>" + esc(l) + "</th>" + G.cells[r].map(function (c) { return "<td class='rg-" + c + "'>" + lab[c] + "</td>"; }).join("") + "</tr>"; });
+    return h + "</table></div><p class='muted' style='margin:6px 0 0'>" + esc(G.note) + "</p></div>";
+  }
+
+
+  /* horizontal bars on a log scale (values in ms), HTML so text stays readable on a phone */
+  function bars(B) {
+    var lo = -1, hi = 6, fmt = window.COURSE.fmtDur, ticks = ["0.1 ms", "1 ms", "10 ms", "100 ms", "1 s", "10 s", "100 s", "17 min"], L = B.linear;
+    function pc(v) { return L ? Math.max(1, 100 * v / L.max) : Math.max(1, 100 * (Math.log10(Math.max(v, Math.pow(10, lo))) - lo) / (hi - lo)); }
+    if (L) { ticks = L.ticks; fmt = L.fmt; }
+    if (B.lo != null) lo = B.lo; if (B.hi != null) hi = B.hi; if (B.ticks) ticks = B.ticks;
+    if (B.fmt) fmt = B.fmt;
+    else if (B.unit) fmt = function (v) { var u = B.unit; if (u === "MB" && v >= 1000) { v = v / 1000; u = "GB"; } return (v >= 100 ? Math.round(v).toLocaleString("en-IN") : Math.round(v * 10) / 10) + " " + u; };
+    var h = "<div class='chart'><div class='ch-t'><b>" + esc(B.title) + "</b><span class='muted'>" + esc(B.sub) + "</span></div>";
+    h += "<div class='ch-leg'>" + B.series.map(function (s) { return "<span><i style='background:" + s[1] + "'></i>" + esc(s[0]) + "</span>"; }).join("") + "<button class='ch-tv' data-tvb>Table view</button></div>";
+    h += "<div class='hb' role='img' aria-label='" + esc(B.title) + "'><div class='hb-grid'>" + ticks.map(function (t, i) { return "<i style='left:" + (100 * i / (ticks.length - 1)) + "%'></i>"; }).join("") + "</div>";
+    B.groups.forEach(function (g) {
+      h += "<div class='hb-g'>" + esc(g.label) + "</div>";
+      g.values.forEach(function (v, i) {
+        var s = B.series[i] || B.series[0], w = pc(v), lab = "<b>" + esc(fmt(v)) + "</b>";
+        h += "<div class='hb-r' title='" + esc(s[0] + ": " + fmt(v)) + "'><span class='hb-b' style='width:" + w + "%;background:" + s[1] + "'></span>" +
+          (w > 80 ? "<span class='hb-l in'>" + lab + "</span>" : "<span class='hb-l' style='left:calc(" + w + "% + 6px)'>" + lab + "</span>") + "</div>" +
+          (g.notes && g.notes[i] ? "<div class='hb-n'>" + esc(g.notes[i]) + "</div>" : "");
+      });
+    });
+    h += "<div class='hb-ax'>" + ticks.map(function (t, i) { return "<span style='left:" + (100 * i / (ticks.length - 1)) + "%'>" + t + "</span>"; }).join("") + "</div></div>";
+    h += "<div class='ch-tab' hidden><div class='tscroll'><table class='ft cmp'><tr><th>Case</th>" + B.series.map(function (s) { return "<th>" + esc(s[0]) + "</th>"; }).join("") + "</tr>" +
+      B.groups.map(function (g) { return "<tr><td><b>" + esc(g.label) + "</b></td>" + g.values.map(function (v, i) { return "<td>" + esc(fmt(v)) + (g.notes && g.notes[i] ? " (" + esc(g.notes[i]) + ")" : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div></div>";
+    return h + "<p class='muted' style='margin:6px 0 0'>" + esc(B.note) + "</p></div>";
+  }
+
+  function table(t) {
+    return "<h3>" + esc(t.title) + "</h3><div class='tscroll'><table class='ft cmp'><tr>" + t.head.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr>" +
+      t.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + esc(c) + "</td>" : "<td><b>" + esc(c) + "</b></td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+  }
+
+  window.CHARTS = {
+    compare: function (m) { var C = m.compare; return (C.bars ? C.bars.map(bars).join("") : "") + (C.elastic ? line(C.elastic) : "") + (C.grid ? grid(C.grid) : "") + C.tables.map(table).join(""); },
+    bind: function (root, m) {
+      Array.prototype.forEach.call(root.querySelectorAll("[data-tvb]"), function (b) {
+        b.onclick = function () { var t = b.closest(".chart").querySelector(".ch-tab"); t.hidden = !t.hidden; b.textContent = t.hidden ? "Table view" : "Hide table"; };
+      });
+      if (!m.compare.elastic) return;
+      var E = m.compare.elastic, n = E.hours.length, max = 60;
+      var svg = root.querySelector("svg.ch"), hit = svg.querySelector(".ch-hit"), xl = svg.querySelector(".ch-x"), dots = svg.querySelector(".ch-dots"), tip = root.querySelector(".ch-tip");
+      function show(evt) {
+        var r = svg.getBoundingClientRect(), x = (evt.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.round((x - L) / (W - L - R) * (n - 1))));
+        var px = X(i, n); xl.setAttribute("x1", px); xl.setAttribute("x2", px); xl.setAttribute("visibility", "visible");
+        dots.innerHTML = E.series.map(function (s) { return "<circle cx='" + px + "' cy='" + Y(s.values[i], max) + "' r='4' fill='" + s.color + "' stroke='var(--panel)' stroke-width='2'/>"; }).join("");
+        tip.hidden = false;
+        tip.innerHTML = "<b>" + String(i).padStart(2, "0") + ":00</b>" + E.series.map(function (s) { return "<div><i style='background:" + s.color + "'></i>" + esc(s.name) + " <b>" + s.values[i] + "k/s</b></div>"; }).join("");
+        var left = px * r.width / W; tip.style.left = Math.min(r.width - 170, Math.max(0, left + 12)) + "px";
+      }
+      hit.addEventListener("mousemove", show); hit.addEventListener("click", show);
+      hit.addEventListener("mouseleave", function () { tip.hidden = true; xl.setAttribute("visibility", "hidden"); dots.innerHTML = ""; });
+      var tv = root.querySelector("[data-tv]"), tab = root.querySelector(".ch-tab");
+      tv.onclick = function () { tab.hidden = !tab.hidden; tv.textContent = tab.hidden ? "Table view" : "Hide table"; };
+    }
+  };
+})();
+/* ===== TEACH: opening card, predict, decode drawer, teach panel, search ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, C = window.COURSE;
+  var st, esc, PARTC = ["var(--primary)", "var(--c-resp)", "var(--c-write)", "var(--c-hit)"];
+  var T = window.TEACH = {};
+  var tab = "practice";
+
+  function quiz(q, idx, host, onDone) {
+    var h = "<div class='qz'><div><b>" + (idx != null ? (idx + 1) + ". " : "") + esc(q.question || q.q) + "</b></div>" +
+      q.options.map(function (o, i) { return "<button class='opt' data-i='" + i + "'>" + String.fromCharCode(65 + i) + ". " + esc(o) + "</button>"; }).join("") + "<div class='fbh'></div></div>";
+    var w = document.createElement("div"); w.innerHTML = h; host.appendChild(w);
+    w.querySelectorAll(".opt").forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.i, ok = i === q.answer;
+        w.querySelectorAll(".opt").forEach(function (x) { x.classList.remove("ok", "bad"); });
+        b.classList.add(ok ? "ok" : "bad"); w.querySelectorAll(".opt")[q.answer].classList.add("ok");
+        w.querySelector(".fbh").innerHTML = "<div class='fb'><b>" + (ok ? "Right." : "Not quite.") + "</b> " + esc(q.explain) + "</div>";
+        if (onDone) onDone(ok);
+      };
+    });
+  }
+
+  /* ---------- opening card ---------- */
+  T.opening = function () {
+    var m = st.mod, ov = $("ov"); ov.hidden = false; st.showPane("pScene");
+    ov.innerHTML = "<div class='card' role='dialog' aria-label='Module goal'><div class='up muted'>" + esc(m.label) + " · " + esc(m.duration) + "</div><h2>" + esc(m.title) + ": " + esc(m.subtitle) + "</h2>" +
+      "<p class='muted' style='margin:4px 0 0'>" + esc(m.scenario) + "</p>" + (m.fits ? "<p style='margin:8px 0 0'><b>Where it fits:</b> " + esc(m.fits) + "</p>" : "") + (C.tracker ? "<h3>Your progress tracker</h3><table class='ft'>" + C.tracker.rows.map(function (r) { return "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "<tr><th>Weak topics</th><td>" + esc(C.tracker.weak.join(" · ")) + "</td></tr></table>" : "") + "<h3>By the end you can</h3><ol>" + m.goal.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ol>" +
+      "<h3>Pre-check · 3 questions, no score kept</h3><div id='pcq'></div><div style='display:flex;gap:8px;margin-top:14px'><button class='play on' id='ovStart'>START THE SCENE ▶</button><button id='ovSkip'>Skip</button></div></div>";
+    m.preCheck.forEach(function (q, i) { quiz(q, i, $("pcq")); });
+    $("ovStart").onclick = function () { ov.hidden = true; st.store("started", 1); $("bPlay").click(); };
+    $("ovSkip").onclick = function () { ov.hidden = true; st.store("started", 1); };
+    $("ovStart").focus({ preventScroll: true }); ov.scrollTop = 0;
+  };
+
+  /* ---------- predict before reveal ---------- */
+  T.predict = function (s, cont) {
+    var ov = $("ov"); ov.hidden = false; st.showPane("pScene");
+    ov.innerHTML = "<div class='card' role='dialog' aria-label='Predict'><div class='up' style='color:var(--c-write)'>Predict before reveal · step " + s.n + "</div><h2>What happens next?</h2><div id='pq'></div>" +
+      "<div style='margin-top:12px;display:flex;gap:8px'><button id='pGo' class='on' disabled>CONTINUE ▶</button><button id='pSkip'>Show me</button></div></div>";
+    quiz(s.predict, null, $("pq"), function () { $("pGo").disabled = false; $("pGo").focus(); });
+    $("pGo").onclick = function () { ov.hidden = true; cont(); };
+    $("pSkip").onclick = function () { ov.hidden = true; cont(); };
+  };
+
+  T.upcoming = function (id) {
+    var r = C.roadmap.filter(function (x) { return x.id === id; })[0], ov = $("ov"); ov.hidden = false; st.showPane("pScene");
+    ov.innerHTML = "<div class='card'><div class='up muted'>Upcoming · " + r.n + "</div><h2>" + esc(r.title) + "</h2><p>" + esc(r.gist) + ".</p><p class='muted'>" + esc(C.upcomingNote) + "</p><button id='uClose'>Close</button></div>";
+    $("uClose").onclick = function () { ov.hidden = true; };
+  };
+
+  /* ---------- decode drawer ---------- */
+  T.decode = function (k) {
+    var s = st.steps[k]; if (!s) return; st.dec = k; st.showPane("pScene");
+    var d = s.decode || { parts: [{ name: "Step", share: 100, fields: [{ k: "Info", v: s.info, note: s.caption }] }], raw: s.info };
+    var bar = d.parts.map(function (p, i) { return "<div style='flex:" + p.share + ";background:" + PARTC[i % 4] + "'>" + esc(p.name) + "</div>"; }).join("");
+    var fields = d.parts.map(function (p, i) {
+      return "<div class='ph'><i style='background:" + PARTC[i % 4] + "'></i>" + esc(p.name) + "</div>" + p.fields.map(function (f) {
+        return "<div class='fld'><div class='k'>" + esc(f.k) + (f.example ? "<span class='eg' title='Illustrative value'>E.G.</span>" : "") + "</div><div class='v'>" + esc(f.v) + "</div><div class='n'>" + esc(f.note) + "</div></div>";
+      }).join("");
+    }).join("");
+    var dec = $("dec"); dec.hidden = false;
+    dec.innerHTML = "<div class='ptitle'>Decode · step " + s.n + " · <span class='ty'><i class='" + s.type + "' style='background:var(--c-" + s.type + ")'></i>" + st.TYPES[s.type] + "</span><span class='sp'></span>" +
+      "<button id='dPrev' aria-label='Previous step'>◀</button><button id='dNext' aria-label='Next step'>▶</button><button id='dX' aria-label='Close decode'>✕</button></div>" +
+      "<div style='padding:8px 12px 0'><b>" + esc(st.node(s.from).label) + " → " + esc(st.node(s.to).label) + "</b> · " + esc(s.info) + " · " + st.fmtMs(s.ms || 0) +
+      "<div class='muted'>" + esc(s.caption) + " <b>Why:</b> " + esc(s.why) + "</div></div>" +
+      "<div class='dbar' aria-hidden='true'>" + bar + "</div><div class='dbody'><div>" + fields + "</div><div><div class='ph'>Raw</div><pre>" + esc(d.raw) + "</pre></div></div>" +
+      "<div class='dleg'><span class='eg'>E.G.</span> marks an illustrative value, not a measured fact. Colour bands match the sections listed. ◀ ▶ move between steps, Esc closes.</div>";
+    $("dPrev").disabled = k <= 0; $("dNext").disabled = k >= st.steps.length - 1;
+    $("dPrev").onclick = function () { st.go(k - 1, true); };
+    $("dNext").onclick = function () { st.go(k + 1, true); };
+    $("dX").onclick = T.closeDecode;
+  };
+  T.closeDecode = function () { st.dec = null; $("dec").hidden = true; };
+  T.closeAll = function () { T.closeDecode(); $("teach").classList.remove("open"); $("results").hidden = true; };
+
+  /* ---------- teach panel ---------- */
+  var TABS = [["goal", "Goal"], ["compare", "Charts + tables"], ["lab", "Hands-on"], ["practice", "Practice"], ["mistakes", "Mistakes"], ["interview", "Interview"], ["glossary", "Glossary"], ["wrap", "Wrap-up"], ["quiz", "Quiz"], ["track", "Tracker"], ["next", "Next"]];
+  function teach() {
+    var m = st.mod, b = $("tBody"), h = "";
+    $("tMod").textContent = m.label + " · " + m.title;
+    $("tTabs").innerHTML = TABS.map(function (t) { return "<button data-t='" + t[0] + "' aria-pressed='" + (tab === t[0]) + "'>" + t[1] + "</button>"; }).join("");
+    $("tTabs").querySelectorAll("button").forEach(function (x) { x.onclick = function () { tab = x.dataset.t; teach(); }; });
+    if (tab === "goal") {
+      h = (m.fits ? "<h3>Where it fits</h3><p>" + esc(m.fits) + "</p>" : "") + "<h3>By the end you can</h3><ol>" + m.goal.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ol><h3>Essential vs optional</h3><table class='ft'>" + m.essential.map(function (e) { return "<tr><th>" + esc(e[0]) + "</th><td>" + esc(e[1]) + "</td></tr>"; }).join("") + "</table><h3>Pre-check</h3><div id='tpc'></div>";
+    } else if (tab === "compare") {
+      h = window.CHARTS.compare(m);
+    } else if (tab === "lab") {
+      var L = m.lab;
+      h = "<h3>" + esc(L.title) + "</h3><p class='muted'>" + esc(L.time) + "</p><p>" + esc(L.intro) + "</p>" + L.steps.map(function (x, i) {
+        return "<div class='ex'><div class='lv'>Step " + (i + 1) + "</div><b>" + esc(x.t) + "</b><div style='margin-top:4px'>" + esc(x.body) + "</div>" + (x.code ? "<pre>" + esc(x.code) + "</pre>" : "") + (x.out ? "<div class='up muted' style='margin-top:6px'>Expected output</div><pre>" + esc(x.out) + "</pre>" : "") + (x.fix ? "<div class='trbl' style='margin-top:8px;border-left:3px solid var(--c-write);padding:6px 10px;white-space:pre-line'><b style='color:var(--c-write)'>Setup and troubleshooting</b>\n" + esc(x.fix) + "</div>" : "") + "</div>";
+      }).join("") + "<div class='anal'><div class='up'>When you finish</div>" + esc(L.done) + "</div>";
+    } else if (tab === "quiz") {
+      h = "<h3>Checkpoint quiz · " + m.quiz.items.length + " questions</h3><p class='muted'>One try per question counts. " + m.quiz.pass + " or more correct means you are ready for \"next\". Fewer, and I re-teach the weak part first.</p><div id='cq'></div><div id='cqs' class='anal' style='margin-top:10px'>Score: 0 of " + m.quiz.items.length + " answered</div>";
+    } else if (tab === "track") {
+      var T2 = C.tracker;
+      h = "<h3>Progress tracker</h3><table class='ft'>" + T2.rows.map(function (r) { return "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table><h3>Weak spots so far</h3><ul>" + T2.weak.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul><p class='muted'>" + esc(T2.note) + "</p>";
+    } else if (tab === "practice") {
+      h = "<p class='muted'>Write your answer first. Hints open one at a time, then the solution, then why it matters.</p>" + m.practice.map(function (p, i) {
+        return "<div class='ex'><div class='lv'>" + esc(p.level) + "</div><div>" + esc(p.task) + "</div><textarea id='pa" + i + "' aria-label='Your answer'></textarea>" +
+          "<button data-x='" + i + "'>Hint 1</button><div id='px" + i + "'></div></div>";
+      }).join("");
+    } else if (tab === "mistakes") {
+      h = "<h3>Common mistakes</h3>" + m.mistakes.map(function (x) { return "<div class='ex'><b>" + esc(x.m) + "</b><div class='muted'>" + esc(x.fix) + "</div></div>"; }).join("") +
+        "<h3>Daily-work problems</h3>" + (m.daily || []).map(function (x) { return "<div class='ex'><b>" + esc(x.p) + "</b><div class='muted'>" + esc(x.fix) + "</div></div>"; }).join("") + "<h3>Trade-offs</h3><ul>" + m.tradeoffs.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+    } else if (tab === "interview") {
+      h = "<h3>60-second spoken answer</h3><div class='anal'>" + esc(m.spoken60) + "</div><h3>Questions</h3>" + m.interview.map(function (q, i) {
+        return "<div class='ex'><b>" + (i + 1) + ". " + esc(q.q) + "</b><div><button data-iv='" + i + "' style='margin-top:6px'>Show model answer</button></div><div id='iv" + i + "' hidden><div class='reveal'>" + esc(q.a) +
+          "</div><div style='margin-top:6px'><b>Follow-up:</b> " + esc(q.followUp) + "</div>" + (q.trap ? "<div style='margin-top:6px;color:var(--red)'>" + esc(q.trap) + "</div>" : "") + "</div></div>";
+      }).join("");
+    } else if (tab === "glossary") {
+      h = "<dl class='gl'>" + m.glossary.map(function (g) { return "<dt id='g-" + esc(g.term.replace(/\W+/g, "")) + "'>" + esc(g.term) + "</dt><dd><b style='color:var(--text)'>" + esc(g.plain) + "</b> " + esc(g.formal) + " <i>E.g. " + esc(g.example) + "</i></dd>"; }).join("") + "</dl>";
+    } else if (tab === "wrap") {
+      h = "<h3>Summary</h3><ol class='sum'>" + m.summary.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
+        "<h3>Flashcards · tap to flip</h3><div class='fc'>" + m.flashcards.map(function (c, i) { return "<button data-fc='" + i + "'>" + esc(c.q) + "</button>"; }).join("") + "</div>" +
+        "<h3>Cheat sheet</h3><pre>" + m.cheatsheet.map(esc).join("\n") + "</pre>" +
+        "<h3>Readiness checklist</h3><div class='chk'>" + m.checklist.map(function (c, i) { return "<label><input type='checkbox' id='ck" + i + "'><span><b>I can " + c.kind.toLowerCase() + ":</b> " + esc(c.text) + "</span></label>"; }).join("") + "</div>" +
+        "<h3>Teach-back</h3><p class='muted'>" + esc(m.teachBack) + "</p>" +
+        (m.progressNote ? "<h3>Progress note · copy, fill in, paste back to me later</h3><pre id='pnote'>" + esc(m.progressNote) + "</pre><button id='pcopy' style='margin-bottom:10px'>Copy progress note</button><br>" : "") +
+        "<button id='markDone' class='" + (st.done[m.id] ? "on" : "") + "'>" + (st.done[m.id] ? "✓ " + m.label + " finished" : "Mark " + m.label + " finished") + "</button>";
+    } else if (tab === "next") {
+      h = "<h3>Next · " + esc(m.next.label) + "</h3><p><b>" + esc(m.next.title) + ".</b> " + esc(m.next.text) + "</p><p class='muted'>" + esc(m.next.how) + "</p><h3>Course roadmap</h3><ol class='plain'>" +
+        C.roadmap.map(function (r) { return "<li><span class='no'>" + esc(r.n) + "</span> <b>" + esc(r.title) + "</b> <span class='muted'>· " + esc(r.gist) + "</span></li>"; }).join("") + "</ol>";
+    }
+    b.innerHTML = h;
+    if (tab === "goal") m.preCheck.forEach(function (q, i) { quiz(q, i, $("tpc")); });
+    if (tab === "compare") window.CHARTS.bind(b, m);
+    if (tab === "quiz") {
+      var got = {}, n = m.quiz.items.length;
+      m.quiz.items.forEach(function (q, i) {
+        quiz(q, i, $("cq"), function (ok) {
+          if (got[i] == null) got[i] = ok;
+          var a = Object.keys(got).length, c = Object.keys(got).filter(function (k) { return got[k]; }).length;
+          var msg = "Score: " + c + " of " + n + (a < n ? " (" + a + " answered)" : "");
+          if (a === n) { msg += c >= m.quiz.pass ? ". Ready. Tell me your score in chat and say \"next\"." : ". Weak spot found. Tell me your score in chat and I will re-teach before we move on."; st.store("quiz-" + m.id, c); }
+          $("cqs").textContent = msg;
+        });
+      });
+    }
+    b.querySelectorAll("[data-x]").forEach(function (btn) {
+      var stage = 0, i = +btn.dataset.x, p = m.practice[i];
+      btn.onclick = function () {
+        var ans = $("pa" + i);
+        if (stage === 2 && ans && ans.value.trim().length < 15) { $("px" + i).insertAdjacentHTML("beforeend", "<div class='reveal' style='color:var(--c-write)'>Write your own attempt in the box first (a sentence or two), then the solution opens.</div>"); return; }
+        var out = $("px" + i), seq = [["Hint 1", p.hint1], ["Hint 2", p.hint2], ["Solution", p.solution], ["Why", p.why]];
+        out.innerHTML += "<div class='reveal'><b>" + seq[stage][0] + ":</b> " + esc(seq[stage][1]) + "</div>";
+        stage++; if (stage < 4) btn.textContent = seq[stage][0] === "Solution" ? "Show solution" : seq[stage][0]; else btn.hidden = true;
+      };
+    });
+    b.querySelectorAll("[data-iv]").forEach(function (btn) { btn.onclick = function () { var d = $("iv" + btn.dataset.iv); d.hidden = !d.hidden; btn.textContent = d.hidden ? "Show model answer" : "Hide model answer"; }; });
+    b.querySelectorAll("[data-fc]").forEach(function (btn) {
+      var c = m.flashcards[+btn.dataset.fc], f = false;
+      btn.onclick = function () { f = !f; btn.textContent = f ? c.a : c.q; btn.classList.toggle("flip", f); };
+    });
+    var ck = st.store("chk") || {};
+    m.checklist.forEach(function (c, i) { var x = $("ck" + i); if (!x) return; x.checked = !!ck[i]; x.onchange = function () { ck[i] = x.checked; st.store("chk", ck); }; });
+    if ($("pcopy")) $("pcopy").onclick = function () { var b = this, t = $("pnote").textContent; function ok() { b.textContent = "Copied"; } try { navigator.clipboard.writeText(t).then(ok, function () { b.textContent = "Select the text above and copy"; }); } catch (e) { b.textContent = "Select the text above and copy"; } };
+    if ($("markDone")) $("markDone").onclick = function () { st.done[m.id] = !st.done[m.id]; st.store("done", st.done); st.catalog(); teach(); };
+  }
+  T.openTeach = function (t) { if (t) tab = t; teach(); $("teach").classList.add("open"); };
+
+  /* ---------- search ---------- */
+  function search() {
+    var q = $("q").value.trim().toLowerCase(), r = $("results");
+    if (q.length < 2) { r.hidden = true; return; }
+    var hits = [];
+    st.steps.forEach(function (s, k) { if ((s.info + " " + s.caption + " " + s.why).toLowerCase().indexOf(q) >= 0) hits.push({ t: "Step " + s.n, d: s.info, go: function () { st.go(k, true); } }); });
+    st.mod.glossary.forEach(function (g) { if ((g.term + " " + g.plain).toLowerCase().indexOf(q) >= 0) hits.push({ t: "Term", d: g.term + ": " + g.plain, go: function () { T.openTeach("glossary"); } }); });
+    C.roadmap.forEach(function (m) { if ((m.title + " " + m.gist).toLowerCase().indexOf(q) >= 0) hits.push({ t: "Module " + m.n, d: m.title, go: function () { if (!C.modules[m.id]) T.upcoming(m.id); } }); });
+    r.innerHTML = hits.length ? "" : "<div style='padding:8px' class='muted'>" + esc(C.searchHint) + "</div>";
+    hits.slice(0, 12).forEach(function (h) {
+      var b = document.createElement("button"); b.innerHTML = "<span class='up muted'>" + esc(h.t) + "</span> " + esc(h.d);
+      b.onclick = function () { r.hidden = true; $("q").value = ""; h.go(); }; r.appendChild(b);
+    });
+    r.hidden = false;
+  }
+
+  T.init = function () {
+    st = window.ST; esc = st.esc;
+    $("teachBtn").onclick = function () { var o = $("teach").classList.contains("open"); if (o) $("teach").classList.remove("open"); else T.openTeach(); };
+    $("tClose").onclick = function () { $("teach").classList.remove("open"); };
+    $("q").oninput = search;
+    $("q").onkeydown = function (e) { if (e.key === "Enter") { var f = $("results").querySelector("button"); if (f) f.click(); } };
+    document.addEventListener("click", function (e) { if (!e.target.closest(".search")) $("results").hidden = true; });
+    if (!st.store("started")) T.opening();
+  };
+})();
+/* ===== ENGINE: state, scene, player, flow table, overview, catalog ===== */
+(function () {
+  var C = window.COURSE, $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TYPES = C.types;
+  var st = window.ST = { mod: C.modules[C.current], fail: "none", i: -1, playing: false, speed: 1, view: "arch", depth: "simple",
+    layer: "all", load: 50, predicted: {}, dec: null, started: false, steps: [], anim: null, catTab: "all" };
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(C.storeKey + k)); localStorage.setItem(C.storeKey + k, JSON.stringify(v)); } catch (e) { return null; } }
+  st.done = store("done") || {};
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function node(id) { return st.mod.nodes.filter(function (n) { return n.id === id; })[0]; }
+  function dead(id) { var f = failure(); return f.killNode === id || (f.killNodes || []).indexOf(id) >= 0; }
+  function failure() { return st.mod.failures.filter(function (f) { return f.id === st.fail; })[0]; }
+  var fmtMs = C.fmtDur, fmtAt = C.fmtAt;
+
+  /* build effective steps for the chosen failure, then compute time stamps */
+  function buildSteps() {
+    var f = failure(), out = [];
+    st.mod.steps.forEach(function (s) {
+      var p = f.patch && f.patch.hasOwnProperty(s.n) ? f.patch[s.n] : undefined;
+      if (p === null) return;
+      function patched(q, keepPredict) {
+        var o = Object.assign({}, s, { deep: null, say: null }, keepPredict ? {} : { predict: null }, q, q.type === "fail" ? { predict: null } : {});
+        if (!q.decode) o.decode = { parts: [{ name: "In this variant", share: 100, fields: [
+          { k: "What happens", v: o.info, note: o.caption }, { k: "Why it matters", v: f.label, note: o.why }] }], raw: o.info + "\n\n" + o.caption };
+        if (!q.tip) o.tip = q.caption || s.tip;
+        return o;
+      }
+      if (Array.isArray(p)) p.forEach(function (q) { out.push(patched(q, false)); });
+      else if (p) out.push(patched(p, false));
+      else out.push(s);
+    });
+    var t = 0;
+    out.forEach(function (s) { if (s.at != null) t = Math.max(t, s.at); s.t = t; t += s.ms || 0; s.end = t; });
+    st.steps = out;
+  }
+
+  /* ---------- scene ---------- */
+  var svg = $("svg"), gLinks, gAct, gNodes, gTok, gSeq, gInfo;
+  var SEQ_ORDER = st.mod.seqOrder;
+  function seqX(id) { var k = SEQ_ORDER.indexOf(id); return 56 + k * (768 / (SEQ_ORDER.length - 1)); }
+  function seqY(idx) { return 62 + idx * Math.min(24, 400 / Math.max(1, st.steps.length)); }
+  function pt(id, idx) { if (st.view === "seq") return { x: seqX(id), y: seqY(idx) }; var n = node(id); return { x: n.x, y: n.y }; }
+
+  function drawScene() {
+    svg.innerHTML = "";
+    gLinks = el("g", {}, svg); gAct = el("g", {}, svg); gSeq = el("g", {}, svg); gNodes = el("g", {}, svg); gTok = el("g", {}, svg); gInfo = el("g", {}, svg);
+    var f = failure(), lay = st.mod.layers[st.layer];
+    if (st.view === "arch") {
+      (st.mod.zones || []).forEach(function (z) {
+        var zd = f.killZone === z.id, g = el("g", { "class": "zone " + z.cls + (zd ? " zdead" : "") }, gLinks);
+        el("rect", { x: z.x, y: z.y, width: z.w, height: z.h }, g);
+        var t = el("text", { x: z.x + 8, y: z.y + 13 }, g); t.textContent = z.label + (zd ? " · DOWN" : "");
+      });
+      st.mod.links.forEach(function (l) { var a = node(l.from), b = node(l.to); el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, "class": "lnk" }, gLinks); });
+      st.mod.nodes.forEach(function (n) {
+        var g = el("g", { "class": "node" + (lay && lay.indexOf(n.id) < 0 ? " dim" : "") + (dead(n.id) ? " dead" : ""), transform: "translate(" + n.x + "," + n.y + ")" }, gNodes);
+        el("use", { href: "#sym-" + n.kind, x: -50, y: -50, width: 100, height: 100 }, g);
+        if (dead(n.id)) el("path", { d: "M-14,-14 L14,14 M14,-14 L-14,14", "class": "x" }, g);
+        var t = el("text", { y: 56, "text-anchor": "middle" }, g); t.textContent = n.label;
+        var s = el("text", { y: 71, "text-anchor": "middle", "class": "s" }, g); s.textContent = n.sub;
+        var u = el("g", { "class": "util", id: "u-" + n.id, transform: "translate(-34,78)" }, g);
+        el("rect", { "class": "b", width: 68, height: 4 }, u); el("rect", { "class": "f", width: 0, height: 4 }, u);
+        var ut = el("text", { x: 72, y: 5 }, u); ut.textContent = "";
+      });
+    } else {
+      SEQ_ORDER.forEach(function (id) {
+        var n = node(id), x = seqX(id), dim = lay && lay.indexOf(id) < 0;
+        var g = el("g", { "class": "node" + (dim ? " dim" : "") + (dead(id) ? " dead" : "") }, gNodes);
+        el("line", { x1: x, y1: 40, x2: x, y2: 535, stroke: "var(--ink)", "stroke-dasharray": "3 4", opacity: 0.5 }, g);
+        var bw = Math.min(124, 768 / (SEQ_ORDER.length - 1) - 8); el("rect", { x: x - bw / 2, y: 8, width: bw, height: 28, fill: "var(--panel)", stroke: dead(id) ? "var(--red)" : "var(--ink)" }, g);
+        var t = el("text", { x: x, y: 26, "text-anchor": "middle", style: "font-size:11px" }, g); t.textContent = n.short || n.label;
+      });
+    }
+    paint();
+  }
+
+  function paint() {
+    gAct.innerHTML = ""; gSeq.innerHTML = "";
+    var cur = st.steps[st.i];
+    if (st.view === "seq") {
+      st.steps.forEach(function (s, k) {
+        var a = seqX(s.from), b = seqX(s.to), y = seqY(k), col = "var(--c-" + s.type + ")", fut = k > st.i;
+        var g = el("g", { opacity: fut ? 0.28 : 1, style: "cursor:pointer" }, gSeq);
+        g.addEventListener("click", function () { go(k, true); });
+        el("line", { x1: a, y1: y, x2: b, y2: y, stroke: col, "stroke-width": k === st.i ? 3 : 1.5, "stroke-dasharray": s.type === "resp" || s.type === "hit" ? "5 3" : "" }, g);
+        var d = b > a ? -1 : 1; el("path", { d: "M" + b + "," + y + " l" + (7 * d) + ",-4 l0,8 z", fill: col }, g);
+        var tx = el("text", { x: (a + b) / 2, y: y - 4, "text-anchor": "middle", style: "font:10px var(--mono);fill:var(--text)" }, g);
+        var mx = Math.round(768 / (SEQ_ORDER.length - 1) / 5.6 * Math.max(1, Math.abs(SEQ_ORDER.indexOf(s.to) - SEQ_ORDER.indexOf(s.from)))); tx.textContent = s.n + ". " + (s.info.length > mx ? s.info.slice(0, mx - 1) + "…" : s.info);
+      });
+    } else if (cur) {
+      var a = node(cur.from), b = node(cur.to);
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, "class": "lnk act", stroke: "var(--c-" + cur.type + ")", style: "stroke:var(--c-" + cur.type + ")" }, gAct);
+    }
+    paintLoad();
+  }
+
+  /* ---------- load model ---------- */
+  function rps() { var L = st.mod.load; return Math.round(L.min * Math.pow(L.max / L.min, st.load / 100)); }
+  function paintLoad() {
+    var f = failure(), r = rps(), res = st.mod.loadModel(r, f), use = res.use, worst = null;
+    Object.keys(use).forEach(function (id) {
+      var u = use[id], g = document.getElementById("u-" + id);
+      if (u != null && (!worst || u > use[worst])) worst = id;
+      if (!g) return;
+      var fr = g.querySelector(".f"), tx = g.querySelector("text");
+      if (u == null) { fr.setAttribute("width", 0); tx.textContent = "down"; tx.style.fill = "var(--red)"; return; }
+      var col = u < 0.6 ? "var(--c-hit)" : u < 0.85 ? "var(--c-write)" : "var(--c-fail)";
+      fr.setAttribute("width", Math.min(68, 68 * u)); fr.setAttribute("fill", col);
+      tx.textContent = Math.round(u * 100) + "%"; tx.style.fill = u >= 0.85 ? "var(--red)" : "var(--muted)";
+    });
+    $("loadTxt").textContent = r.toLocaleString("en-IN") + " " + st.mod.load.unit;
+    gInfo.innerHTML = "";
+    if (st.view === "seq") return;
+    var ia = st.mod.infoAt || [14, 22], w = el("g", { transform: "translate(" + ia[0] + "," + ia[1] + ")" }, gInfo);
+    var l1 = el("text", { style: "font:11px var(--mono);fill:var(--muted);letter-spacing:.08em" }, w);
+    l1.textContent = res.line1 + (worst ? " · BUSIEST " + node(worst).label.toUpperCase() + " " + Math.round(use[worst] * 100) + "%" : "");
+    var l2 = el("text", { y: 16, style: "font:11px var(--mono);fill:" + (res.ok ? "var(--text)" : "var(--red)") }, w);
+    l2.textContent = res.line2;
+  }
+
+  /* ---------- token animation ---------- */
+  function animate(k, done) {
+    var s = st.steps[k]; gTok.innerHTML = "";
+    if (!s) return done();
+    var A = pt(s.from, k), B = pt(s.to, k), col = "var(--c-" + s.type + ")";
+    var tok = el("g", { "class": "tok", style: "color:" + col }, gTok);
+    if (s.type === "write" || s.type === "fail") el("rect", { x: -6, y: -6, width: 12, height: 12, fill: col, transform: s.type === "fail" ? "rotate(45)" : "" }, tok);
+    else el("circle", { r: 7, fill: col }, tok);
+    if (st.view === "arch") el("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, "class": "lnk act", style: "stroke:" + col }, gAct);
+    var dur = Math.max(600, Math.min(1500, 600 + (s.ms || 0) * 60)) / st.speed;
+    if (RM) { tok.setAttribute("transform", "translate(" + B.x + "," + B.y + ")"); setTimeout(done, 200); return; }
+    var t0 = performance.now();
+    function fr(now) {
+      var p = Math.min(1, (now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      tok.setAttribute("transform", "translate(" + (A.x + (B.x - A.x) * e) + "," + (A.y + (B.y - A.y) * e) + ")");
+      if (p < 1) st.anim = requestAnimationFrame(fr); else { st.anim = null; done(); }
+    }
+    st.anim = requestAnimationFrame(fr);
+  }
+  function stopAnim() { if (st.anim) cancelAnimationFrame(st.anim); st.anim = null; st.busy = false; if (gTok) gTok.innerHTML = ""; }
+
+  /* ---------- player ---------- */
+  function setPlaying(p) { st.playing = p; $("bPlay").textContent = p ? "❚❚ PAUSE" : "▶ PLAY"; }
+  function stepFwd(auto) {
+    var k = st.i + 1;
+    if (k >= st.steps.length) { setPlaying(false); return; }
+    var s = st.steps[k];
+    if (s.predict && !st.predicted[s.n + st.fail]) { window.TEACH.predict(s, function () { st.predicted[s.n + st.fail] = 1; stepFwd(auto); }); return; }
+    st.busy = true;
+    animate(k, function () {
+      st.busy = false; st.i = k; update();
+      if (st.playing) setTimeout(function () { if (st.playing && !st.busy) stepFwd(true); }, 320 / st.speed);
+    });
+  }
+  function go(k, openDec) {
+    stopAnim(); setPlaying(false); st.busy = false; st.i = k; update();
+    if (openDec && k >= 0) window.TEACH.decode(k);
+  }
+  st.go = go; st.stepFwd = stepFwd;
+
+  /* ---------- caption ---------- */
+  function caption() {
+    var s = st.steps[st.i], f = failure();
+    $("capStep").textContent = s ? "Step " + s.n + " of " + st.steps[st.steps.length - 1].n + " · " + fmtAt(s.end) : (f.note ? "What breaks: " + f.label : "Ready · press Play");
+    var txt = s ? (st.depth === "simple" ? s.caption : st.depth === "detailed" ? s.deep || s.caption : s.say || s.caption) : (f.note || st.mod.scenario);
+    $("capTxt").innerHTML = (st.depth === "detailed" && s && s.deep ? "" : "") + esc(txt);
+    $("capWhy").innerHTML = "<b>Why:</b> " + esc(s ? s.why : st.mod.whyDefault);
+    var showFix = f.fix && s && (s.type === "fail" || st.i === st.steps.length - 1);
+    $("capFix").hidden = !showFix; if (showFix) $("capFix").innerHTML = "<b>" + esc(f.label) + ".</b> " + esc(f.fix);
+    else if (s && st.i === st.steps.length - 1 && st.mod.whatChanged) { $("capFix").hidden = false; $("capFix").innerHTML = "<b>End of flow.</b> " + esc(st.mod.whatChanged); }
+  }
+
+  /* ---------- flow table ---------- */
+  function flowTable() {
+    var lay = st.mod.layers[st.layer], tb = $("ftBody"); tb.innerHTML = "";
+    st.steps.forEach(function (s, k) {
+      var tr = document.createElement("tr");
+      var dim = lay && lay.indexOf(s.from) < 0 && lay.indexOf(s.to) < 0;
+      tr.className = (k === st.i ? "cur" : "") + (k > st.i || dim ? " fut" : "");
+      tr.tabIndex = 0; tr.dataset.k = k;
+      tr.innerHTML = "<td>" + s.n + "</td><td>" + fmtAt(s.t) + "</td><td>" + esc(node(s.from).label) + "</td><td>" + esc(node(s.to).label) +
+        "</td><td><span class='ty'><i class='" + s.type + "' style='background:var(--c-" + s.type + ")'></i>" + TYPES[s.type] + "</span></td><td class='info'>" + esc(s.info) + "</td><td>" + fmtMs(s.ms) + "</td>";
+      tr.addEventListener("click", function () { go(k, true); });
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter") go(k, true); });
+      tr.addEventListener("mouseenter", function (e) { tipShow(s.tip, e); });
+      tr.addEventListener("mousemove", tipMove); tr.addEventListener("mouseleave", tipHide);
+      tb.appendChild(tr);
+    });
+    var last = st.steps[st.steps.length - 1];
+    $("flowMeta").textContent = "· " + st.steps.length + " steps · " + (failure().note ? failure().label : "healthy") + " · ends " + fmtAt(last.end);
+    var cur = tb.querySelector("tr.cur"); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+  }
+  var tip = $("tip");
+  function tipShow(t, e) { if (!t || !matchMedia("(hover:hover)").matches) return; tip.textContent = t; tip.hidden = false; tipMove(e); }
+  function tipMove(e) { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + "px"; tip.style.top = (e.clientY - 34) + "px"; }
+  function tipHide() { tip.hidden = true; }
+
+  /* ---------- overview ---------- */
+  function overview() {
+    var m = st.mod, F = m.facts, h = "<div><div class='up muted'>" + esc(m.label) + " · " + esc(m.subtitle) + "</div><h2>" + esc(m.title) + "</h2></div>";
+    h += "<div class='seg' role='group' aria-label='Depth'>" + depthBtns() + "</div>";
+    h += "<p style='margin:0'>" + esc(m.overview[st.depth]) + "</p>";
+    if (st.depth === "simple") h += "<div class='anal'><div class='up'>Analogy</div>" + esc(m.analogy.text) + "<div class='muted' style='margin-top:6px'><b>Where it breaks:</b> " + esc(m.analogy.breaksWhen) + "</div></div>";
+    if (st.depth === "interview") h += "<div class='anal'><div class='up'>Trade-offs to name</div><ul style='margin:4px 0 0;padding-left:18px'>" + m.tradeoffs.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
+    h += "<div><div class='up muted'>Real-world scenario</div>" + esc(m.scenario) + "</div>";
+    h += "<table class='ft'>" + C.factLabels.map(function (l) { return [l[1], F[l[0]]]; })
+      .map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>";
+    h += "<button id='ovGoal'>Goal and pre-check</button>";
+    $("ovBody").innerHTML = h;
+    $("ovGoal").onclick = function () { window.TEACH.opening(); };
+    bindDepth($("ovBody"));
+  }
+  function depthBtns() { return ["simple", "detailed", "interview"].map(function (d) { return "<button data-d='" + d + "' aria-pressed='" + (st.depth === d) + "'>" + d + "</button>"; }).join(""); }
+  function bindDepth(root) { root.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { st.depth = b.dataset.d; update(); }; }); }
+
+  /* ---------- catalog ---------- */
+  function catalog() {
+    var groups = C.groups;
+    $("catTabs").innerHTML = groups.map(function (g) {
+      var c = C.roadmap.filter(function (r) { return g[0] === "all" || r.group === g[0]; }).length;
+      return "<button data-g='" + g[0] + "' aria-pressed='" + (st.catTab === g[0]) + "'>" + g[1] + " " + c + "</button>";
+    }).join("");
+    $("catTabs").querySelectorAll("button").forEach(function (b) { b.onclick = function () { st.catTab = b.dataset.g; catalog(); }; });
+    var built = Object.keys(C.modules).length;
+    $("catCount").textContent = built + " built · " + (C.roadmap.length - built) + " upcoming";
+    var h = "";
+    C.roadmap.filter(function (r) { return st.catTab === "all" || r.group === st.catTab; }).forEach(function (r) {
+      var cur = r.id === st.mod.id, done = st.done[r.id], built = !!C.modules[r.id];
+      h += "<div class='mod" + (cur ? " cur" : "") + "'><button class='modh' data-m='" + r.id + "'><span class='no'>" + String(r.n).padStart(2, "0") + "</span><span class='t'><b>" + esc(r.title) +
+        "</b><span>" + esc(r.gist) + "</span>" + (built ? "" : "<br><span class='badge'>Upcoming</span>") + "</span>" + "<span class='tick" + (done ? " done" : "") + "' aria-label='" + (done ? "finished" : "not finished") + "'>" + (done ? "✓" : "") + "</span></button>";
+      if (cur) h += "<ul class='stepl'>" + st.steps.map(function (s, k) { return "<li><button data-k='" + k + "' class='" + (k === st.i ? "on" : "") + "'><em>" + s.n + "</em><span>" + esc(s.info) + "</span></button></li>"; }).join("") + "</ul>";
+      h += "</div>";
+    });
+    $("catList").innerHTML = h;
+    $("catList").querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { go(+b.dataset.k, false); showPane("pScene"); }; });
+    $("catList").querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { if (!C.modules[b.dataset.m]) window.TEACH.upcoming(b.dataset.m); }; });
+    var n = Object.keys(st.done).filter(function (k) { return st.done[k]; }).length;
+    $("progTxt").textContent = n + " of " + C.roadmap.length + " done";
+    $("hProg").textContent = "Progress " + n + "/" + C.roadmap.length;
+    $("progBar").style.width = (100 * n / C.roadmap.length) + "%";
+  }
+
+  /* ---------- update all ---------- */
+  function update() {
+    paint(); caption(); flowTable(); overview();
+    var cl = $("catList").querySelectorAll("[data-k]"); cl.forEach(function (b) { b.classList.toggle("on", +b.dataset.k === st.i); });
+    $("depth").innerHTML = depthBtns(); bindDepth($("depth"));
+    $("bBack").disabled = st.i < 0;
+    if (st.dec != null) window.TEACH.decode(st.i < 0 ? 0 : st.i);
+  }
+  st.update = update; st.catalog = catalog; st.fmtMs = fmtMs; st.fmtAt = fmtAt; st.fmtAt = fmtAt; st.node = node; st.esc = esc; st.store = store; st.TYPES = TYPES;
+
+  /* ---------- panes ---------- */
+  function showPane(id) {
+    ["pCat", "pScene", "pOver", "pFlow"].forEach(function (p) { $(p).classList.toggle("show", p === id); });
+    $("tabbar").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.p === id); });
+  }
+  st.showPane = showPane;
+
+  /* ---------- wire up ---------- */
+  function init() {
+    buildSteps();
+    $("layers").innerHTML = C.layers
+      .map(function (l) { return "<button data-l='" + l[0] + "' aria-pressed='" + (st.layer === l[0]) + "'>" + l[1] + "</button>"; }).join("");
+    $("layers").querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () {
+        st.layer = b.dataset.l; $("layers").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+        drawScene(); update();
+      };
+    });
+    $("fail").innerHTML = st.mod.failures.map(function (f) { return "<option value='" + f.id + "'>" + f.label + "</option>"; }).join("");
+    $("fail").onchange = function () { st.fail = this.value; stopAnim(); setPlaying(false); buildSteps(); st.i = -1; drawScene(); catalog(); update(); };
+    st.load = st.mod.load.start; st.load = st.mod.load.start; $("load").value = st.load; $("load").oninput = function () { st.load = +this.value; paintLoad(); };
+    $("speed").innerHTML = [0.5, 1, 2].map(function (v) { return "<button data-s='" + v + "' aria-pressed='" + (st.speed === v) + "'>" + v + "x</button>"; }).join("");
+    $("speed").querySelectorAll("button").forEach(function (b) { b.onclick = function () { st.speed = +b.dataset.s; $("speed").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); }; });
+    $("bPlay").onclick = function () { if (st.playing) { setPlaying(false); return; } if (st.i >= st.steps.length - 1) st.i = -1; setPlaying(true); if (!st.busy) stepFwd(true); };
+    $("bStep").onclick = function () { setPlaying(false); if (!st.busy) stepFwd(false); };
+    $("bBack").onclick = function () { if (st.i >= 0) go(st.i - 1, false); };
+    $("bReset").onclick = function () { go(-1, false); window.TEACH.closeDecode(); };
+    $("vArch").onclick = function () { st.view = "arch"; this.setAttribute("aria-pressed", true); $("vSeq").setAttribute("aria-pressed", false); stopAnim(); drawScene(); };
+    $("vSeq").onclick = function () { st.view = "seq"; this.setAttribute("aria-pressed", true); $("vArch").setAttribute("aria-pressed", false); stopAnim(); drawScene(); };
+    var main = $("main");
+    [["tL", "noL"], ["tR", "noR"], ["tB", "noB"]].forEach(function (p) { $(p[0]).onclick = function () { var on = main.classList.toggle(p[1]); this.setAttribute("aria-pressed", !on); }; });
+    $("theme").onclick = function () {
+      var r = document.documentElement, cur = r.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      r.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+    };
+    $("tabbar").querySelectorAll("button").forEach(function (b) { b.onclick = function () { showPane(b.dataset.p); }; });
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); }
+      if (e.key === "Escape") { window.TEACH.closeAll(); }
+    });
+    var mq = matchMedia("(max-width:820px)"), ctr = document.querySelector(".ctrls"), flowT = $("pFlow").querySelector(".ptitle");
+    function place() { if (mq.matches) document.querySelector(".cap").appendChild(ctr); else flowT.appendChild(ctr); }
+    place(); if (mq.addEventListener) mq.addEventListener("change", place);
+    drawScene(); catalog(); update();
+    window.TEACH.init();
+  }
+  window.addEventListener("DOMContentLoaded", init);
+})();
+</script>
