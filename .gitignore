@@ -1,0 +1,8 @@
+# build scratch (the final courses/<name>/index.html IS committed for GitHub Pages)
+courses/*/src/index.html
+courses/*/src/test.html
+**/test.html
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/

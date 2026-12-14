@@ -1,0 +1,7 @@
+ott_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ott.duckdb
+      threads: 4

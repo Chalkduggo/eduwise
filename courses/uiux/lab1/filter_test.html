@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Filter test · Lab 1</title>
+<style>
+:root{--bg:#f2f4f7;--panel:#fff;--ink:#1d2433;--muted:#5d6778;--line:#d7dce4;--acc:#0a7e92;--red:#c43c3c}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header b{letter-spacing:.06em}.sp{flex:1}button{font:inherit;cursor:pointer}
+.ctl{padding:6px 12px;border:1px solid var(--line);background:var(--panel);border-radius:3px}
+.go{background:var(--acc);color:#fff;border-color:var(--acc)}
+#task{padding:10px 16px;background:#e6f4f6;border-bottom:1px solid var(--line);display:none}
+#dash{padding:16px;display:none}
+.bar{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);padding:12px;min-height:84px}
+.tile small{color:var(--muted);display:block}.tile b{font-size:22px}
+.big{grid-column:span 2}.big b{font-size:34px}
+.menu{position:absolute;background:var(--panel);border:1px solid var(--line);list-style:none;margin:4px 0 0;padding:4px 0;min-width:170px;z-index:5}
+.menu li{padding:6px 12px;cursor:pointer}.menu li:hover{background:#e6f4f6}
+.icon{width:24px;height:24px;padding:0;border:0;background:none;color:var(--muted)}
+.wrap{position:relative;display:inline-block}
+#res{padding:16px}table{border-collapse:collapse;background:var(--panel)}td,th{border:1px solid var(--line);padding:4px 10px;text-align:left}
+pre{background:var(--panel);border:1px solid var(--line);padding:10px;overflow:auto}
+</style></head><body>
+<header><b>FILTER TEST</b><span class="sp"></span>
+Participant <input id="who" value="P1" size="4">
+<button class="ctl go" id="startA">Start version A</button>
+<button class="ctl go" id="startB">Start version B</button></header>
+<div id="task"><b>Task:</b> Your director asks why North revenue is down this week. Make the dashboard show <b>North only</b>. (The timer is running.)</div>
+<div id="dash"></div>
+<div id="res"><p>How to run: give the laptop to a colleague, read the task aloud, press a Start button and say nothing until they finish. Run A then B with one person and B then A with the next, so learning the dashboard does not favour one version.</p>
+<table id="tbl"><tr><th>#</th><th>Participant</th><th>Version</th><th>Time</th><th>Wrong clicks</th></tr></table>
+<h3>Summary</h3><pre id="sum">No runs yet.</pre></div>
+<script>
+var runs = [], t0 = 0, ver = "", wrong = 0;
+var tiles = ["Orders|4,812", "Avg order|£295", "Returns|3.1%", "Margin|38%", "New customers|611", "Stock cover|5.2 wk", "NPS|41", "Basket size|2.4"];
+function $(id) { return document.getElementById(id); }
+function menu(anchor) {
+  var ul = document.createElement("ul"); ul.className = "menu";
+  ["All", "North", "South", "East", "West", "Scotland", "Wales"].forEach(function (r) {
+    var li = document.createElement("li"); li.textContent = r;
+    li.onclick = function (e) { e.stopPropagation(); ul.remove(); if (r === "North") finish(); else wrong++; };
+    ul.appendChild(li);
+  });
+  anchor.appendChild(ul);
+}
+function build(v) {
+  var labelled = v === "A";
+  var h = "<div class='bar'>" + (labelled ? "<span class='wrap' id='fw'><button class='ctl' id='f'>Region: All ▾</button></span><button class='ctl decoy'>Channel: All ▾</button><button class='ctl decoy'>Week: 47 ▾</button>" : "") +
+    "<span class='sp' style='flex:1'></span>" + (labelled ? "" : "<button class='icon decoy' title=''>⟳</button><button class='icon decoy'>⇩</button><span class='wrap' id='fw'><button class='icon' id='f' aria-label='Filters'>⏷</button></span><button class='icon decoy'>⋯</button>") + "</div>";
+  h += "<div class='grid'><div class='tile big'><small>Revenue · week 47</small><b>£1.42M</b> <span style='color:var(--red)'>▼ 8%</span></div><div class='tile big decoy'><small>Revenue by region (map)</small>North · South · East · West</div>";
+  tiles.forEach(function (x) { var p = x.split("|"); h += "<div class='tile decoy'><small>" + p[0] + "</small><b>" + p[1] + "</b></div>"; });
+  $("dash").innerHTML = h + "</div>";
+  $("f").onclick = function (e) { e.stopPropagation(); if (!document.querySelector(".menu")) menu($("fw")); };
+  Array.prototype.forEach.call(document.querySelectorAll(".decoy"), function (d) { d.onclick = function () { wrong++; }; });
+}
+function start(v) { ver = v; wrong = 0; build(v); $("task").style.display = "block"; $("dash").style.display = "block"; t0 = performance.now(); }
+function median(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+function finish() {
+  var s = (performance.now() - t0) / 1000;
+  runs.push({ who: $("who").value, v: ver, s: s, wrong: wrong });
+  $("task").style.display = "none"; $("dash").style.display = "none";
+  var r = runs[runs.length - 1];
+  $("tbl").insertAdjacentHTML("beforeend", "<tr><td>" + runs.length + "</td><td>" + r.who + "</td><td>" + r.v + "</td><td>" + r.s.toFixed(1) + " s</td><td>" + r.wrong + "</td></tr>");
+  var lines = ["A", "B"].map(function (v) {
+    var rs = runs.filter(function (x) { return x.v === v; }), m = median(rs.map(function (x) { return x.s; }));
+    return "Version " + v + (v === "A" ? " (labelled)  " : " (icon only) ") + ": " + rs.length + " runs · median " + (m == null ? "-" : m.toFixed(1) + " s") +
+      " · wrong clicks " + rs.reduce(function (a, x) { return a + x.wrong; }, 0);
+  });
+  $("sum").textContent = lines.join("\n") + "\n\nRuns: " + runs.map(function (x) { return x.who + " " + x.v + " " + x.s.toFixed(1) + "s/" + x.wrong; }).join(", ");
+}
+$("startA").onclick = function () { start("A"); };
+$("startB").onclick = function () { start("B"); };
+</script></body></html>

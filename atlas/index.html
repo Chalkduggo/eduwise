@@ -1,0 +1,1047 @@
+<title>Explorer Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a product shell. A dark ink top bar on every page; the Home hero continues that band and shows the product itself (a live Explorer scene).
+   Everything below the hero sits on a quiet grey ground with hairline panels and a 2px track-coloured top rule. Six hash routes. */
+:root{
+  --page:#f3f5f7; --panel:#ffffff; --ink:#142029; --text:#1b2732; --muted:#5b6976; --faint:#8a96a1;
+  --line:#e1e6eb; --bord:#c7d0d8; --fill:#eaeff3; --hover:#f0f4f7; --sel:#e2f1f4;
+  --primary:#0a7e92; --primary-ink:#086b7c; --onpri:#ffffff;
+  /* the band (top bar + hero) is dark in both themes on purpose */
+  --band:#0b1a22; --band-2:#10242e; --band-line:#1f3a46; --band-fg:#e7eff3; --band-muted:#8fa6b2; --band-accent:#3fc2d9;
+  --t-data:#0a7e92; --t-cloud:#b06a00; --t-ai:#6a5acd; --t-eng:#1b8a4b; --t-prod:#c0446a; --t-mind:#2f67b0; --t-career:#5f6c79;
+  --red:#c9372f; --red-bg:#fbe9e8; --amber:#94590a; --amber-bg:#fcf0db; --green:#1b7a45; --green-bg:#e2f3e9;
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+  --cond:'IBM Plex Sans Condensed','IBM Plex Sans','Arial Narrow',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --ease:cubic-bezier(0.23,1,0.32,1); --ease-io:cubic-bezier(0.77,0,0.175,1);
+}
+
+
+
+
+/* extra tokens shared by every palette: hero-band track colours, role colours, band text-on-accent */
+:root{--band-onaccent:#04202a;--band-bad:#f07a72;--band-warn:#f0b354;
+  --bt-data:#3fc2d9;--bt-cloud:#f0a630;--bt-ai:#a596f2;--bt-eng:#4cc58a;--bt-prod:#ee7fa1;--bt-mind:#72a6ec;--bt-career:#9aa7b4;
+  --r-next:var(--primary);--r-lab:var(--primary);--r-int:var(--primary);--r-cheat:var(--primary);--r-plan:var(--primary);--r-proj:var(--primary)}
+
+/* POWDER: corporate navy band, powder-blue accent, tracks in one blue family */
+:root[data-palette="powder"]{
+  --page:#f2f5f9; --panel:#ffffff; --ink:#13233a; --text:#1c2b40; --muted:#56667c; --faint:#8794a6;
+  --line:#dfe6ef; --bord:#c3cfdd; --fill:#e8eef5; --hover:#eef3f9; --sel:#e3edf8;
+  --primary:#2c67a0; --primary-ink:#255a8c; --onpri:#ffffff;
+  --band:#13294b; --band-2:#1a3560; --band-line:#2a4673; --band-fg:#eef3fa; --band-muted:#a3b6d1; --band-accent:#a9cdee; --band-onaccent:#0f2240;
+  --t-data:#2c67a0; --t-cloud:#4f7fae; --t-ai:#5a64ad; --t-eng:#2f7f8f; --t-prod:#6f7fa6; --t-mind:#3f5f8a; --t-career:#7d8a9c;
+  --bt-data:#a9cdee; --bt-cloud:#c3dbf2; --bt-ai:#b5bdf0; --bt-eng:#9fd3dc; --bt-prod:#c7d1e6; --bt-mind:#9db8de; --bt-career:#b8c2cf}
+
+
+
+/* CHALK: a slate board in both modes; every track and every kind of panel gets its own chalk colour */
+:root[data-palette="chalk"]{
+  --page:#1e2625; --panel:#273130; --ink:#f2f3ec; --text:#e5e8df; --muted:#a8b2ac; --faint:#7d8983;
+  --line:#35413f; --bord:#4b5855; --fill:#323d3b; --hover:#2e3937; --sel:#2e4340;
+  --primary:#9ad8cc; --primary-ink:#b6e7dd; --onpri:#16201f;
+  --band:#161e1d; --band-2:#1f2928; --band-line:#2f3b39; --band-fg:#f2f3ec; --band-muted:#a8b2ac; --band-accent:#f4d58d; --band-onaccent:#1d1a10; --band-bad:#f4a3a0; --band-warn:#f4d58d;
+  --t-data:#8fd3d6; --t-cloud:#f6c08a; --t-ai:#c3b4f0; --t-eng:#a8dba8; --t-prod:#f5a9bd; --t-mind:#a7c7f2; --t-career:#d9d3c7;
+  --bt-data:#8fd3d6; --bt-cloud:#f6c08a; --bt-ai:#c3b4f0; --bt-eng:#a8dba8; --bt-prod:#f5a9bd; --bt-mind:#a7c7f2; --bt-career:#d9d3c7;
+  --r-next:#f4d58d; --r-lab:#a8dba8; --r-int:#f5a9bd; --r-cheat:#a7c7f2; --r-plan:#c3b4f0; --r-proj:#f6c08a;
+  --red:#f4a3a0; --red-bg:#3e2b2b; --amber:#f4d58d; --amber-bg:#3a3523; --green:#a8dba8; --green-bg:#273b2d; color-scheme:dark}
+:root[data-palette="chalk"] .panel,:root[data-palette="chalk"] .tile{border-top-width:3px}
+:root[data-palette="chalk"] .lbl,:root[data-palette="chalk"] .ptitle{color:var(--c,var(--ink))}
+
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{background:var(--page);color:var(--text);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--band)}
+button,input{font:inherit;color:inherit}
+a{color:var(--primary-ink)}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lbl{font:600 12px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--c,var(--primary));display:inline-block}
+
+/* ---------- top bar ---------- */
+.bar{background:var(--band);color:var(--band-fg);position:sticky;top:env(safe-area-inset-top,0px);z-index:5;border-bottom:1px solid var(--band-line)}
+.bar .wrap{display:flex;align-items:center;gap:28px;min-height:58px;flex-wrap:wrap;padding-block:6px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--band-fg);text-decoration:none}
+.logo b{font:700 15px/1 var(--cond);letter-spacing:.22em}
+.logo b i{font-style:normal;color:var(--band-accent)}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs a{font:500 14px/1 var(--sans);color:var(--band-muted);text-decoration:none;padding:9px 11px;border-radius:3px;white-space:nowrap}
+nav.tabs a:hover{color:var(--band-fg);background:var(--band-2)}
+nav.tabs a[aria-current="page"]{color:var(--band-fg);background:var(--band-2);box-shadow:inset 0 -2px 0 var(--band-accent)}
+.bar .tools{margin-left:auto;display:flex;align-items:center;gap:12px}
+.kbtn{display:flex;align-items:center;gap:10px;background:var(--band-2);border:1px solid var(--band-line);color:var(--band-muted);border-radius:3px;padding:7px 10px;min-width:220px;font-size:14px;cursor:text}
+.kbtn kbd{margin-left:auto;font:500 11px var(--mono);border:1px solid var(--band-line);border-radius:2px;padding:2px 5px}
+.kbtn input{background:transparent;border:0;outline:0;color:var(--band-fg);width:100%;min-width:0}
+.kbtn input::placeholder{color:var(--band-muted)}
+.kbtn:focus-within{border-color:var(--band-accent)}
+.av{width:30px;height:30px;border-radius:50%;background:var(--band-2);border:1px solid var(--band-line);display:grid;place-items:center;font:600 12px var(--cond);letter-spacing:.04em;color:var(--band-fg);flex-shrink:0}
+.mock{font:500 11px/1 var(--mono);color:var(--band-warn);border:1px solid var(--band-line);padding:5px 7px;border-radius:2px;white-space:nowrap}
+@media (max-width:760px){.kbtn{min-width:0;flex:1}.bar .tools{width:100%;margin-left:0}nav.tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}}
+
+main{min-height:60vh}
+.view{padding-bottom:72px}
+@media (prefers-reduced-motion:no-preference){.view{animation:vin .32s var(--ease)}@keyframes vin{from{opacity:.001;transform:translateY(6px)}to{opacity:1;transform:none}}}
+
+/* ---------- shared ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:var(--onpri);border:1px solid transparent;border-radius:3px;padding:11px 18px;font:600 14px/1 var(--sans);text-decoration:none;cursor:pointer;white-space:nowrap;transition:filter .15s ease,transform .15s var(--ease)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--bord)}
+.btn.ghost:hover{background:var(--hover);filter:none}
+.btn.sm{padding:8px 12px;font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--c,var(--primary));border-radius:3px;padding:20px 22px;min-width:0}
+.ptitle{display:flex;align-items:center;gap:8px;font:600 13px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin:0 0 16px;flex-wrap:wrap}
+.ptitle::before{content:"";width:8px;height:8px;background:var(--c,var(--primary));flex-shrink:0}
+.ptitle .aside{margin-left:auto;font:400 12px/1.2 var(--mono);text-transform:none;letter-spacing:0;color:var(--muted)}
+@media (max-width:600px){.ptitle .aside{display:none}}
+.tag{display:inline-flex;align-items:center;gap:5px;font:500 11.5px/1 var(--mono);padding:4px 6px;border-radius:2px;white-space:nowrap;background:var(--fill);color:var(--muted)}
+.tag.red{background:var(--red-bg);color:var(--red)}
+.tag.amb{background:var(--amber-bg);color:var(--amber)}
+.tag.grn{background:var(--green-bg);color:var(--green)}
+.tag.dash{background:transparent;border:1px dashed var(--bord)}
+.tag.trk{background:transparent;box-shadow:inset 2px 0 0 var(--c);border-radius:0;padding-left:7px;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media (max-width:960px){.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+.pagehead{padding-block:40px 28px;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.pagehead h1{font:600 clamp(30px,3.6vw,44px)/1.08 var(--cond);letter-spacing:-.01em;margin:6px 0 0;color:var(--ink);text-wrap:balance}
+.pagehead p{margin:10px 0 0;color:var(--muted);max-width:62ch;font-size:16px;text-wrap:pretty}
+.sec{padding-block:72px 0}
+.sechead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin-bottom:28px}
+@media (max-width:860px){.sechead{grid-template-columns:1fr}}
+.sechead h2{font:600 clamp(26px,2.8vw,34px)/1.12 var(--cond);margin:6px 0 0;color:var(--ink);letter-spacing:-.005em;text-wrap:balance}
+.sechead p{margin:0;color:var(--muted);max-width:56ch;text-wrap:pretty}
+
+/* ---------- HOME: hero ---------- */
+.hero{background:var(--band);color:var(--band-fg);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(var(--band-line) 1px,transparent 1px),linear-gradient(90deg,var(--band-line) 1px,transparent 1px);background-size:44px 44px;opacity:.35;mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent)}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:56px;align-items:center;padding-block:72px 84px}
+@media (max-width:1000px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:40px;padding-block:48px 56px}}
+.hero .kick{font:500 13px/1 var(--mono);color:var(--band-accent);letter-spacing:.02em}
+.hero h1{font:600 clamp(40px,5.6vw,72px)/1.0 var(--cond);letter-spacing:-.02em;margin:18px 0 22px;text-wrap:balance}
+.hero h1 span{color:var(--band-accent)}
+.hero p.lede{font-size:18px;line-height:1.6;color:var(--band-muted);max-width:50ch;margin:0 0 32px;text-wrap:pretty}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero .btn{background:var(--band-accent);color:var(--band-onaccent)}
+.hero .btn.ghost{background:transparent;color:var(--band-fg);border-color:var(--band-line)}
+.hero .btn.ghost:hover{background:var(--band-2)}
+.hero .facts{display:grid;grid-template-columns:repeat(4,max-content);gap:20px 36px;margin-top:44px;padding-top:22px;border-top:1px solid var(--band-line);flex-wrap:wrap}
+.hero .facts div{font-size:13px;color:var(--band-muted);line-height:1.35}
+.hero .facts b{display:block;font:500 26px/1 var(--mono);color:var(--band-fg);margin-bottom:6px}
+
+/* the product scene (a module preview, always on the band colours) */
+.scene{background:var(--band-2);border:1px solid var(--band-line);border-radius:6px;box-shadow:0 30px 60px -34px rgba(0,0,0,.55);overflow:hidden;color:var(--band-fg)}
+.scene .top{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--band-line);flex-wrap:wrap}
+.scene .top .t{font:600 12px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--band-fg)}
+.scene .top .m{font:400 12px var(--mono);color:var(--band-muted)}
+.scene .ctrl{margin-left:auto;display:flex;gap:6px}
+.scene .ctrl button{background:var(--band);border:1px solid var(--band-line);color:var(--band-fg);border-radius:3px;padding:5px 10px;font:500 12px/1 var(--mono);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.scene .ctrl button:hover{border-color:var(--band-muted)}
+.scene .ctrl button[aria-pressed="true"]{border-color:var(--band-bad);color:var(--band-bad)}
+.scene .svgw{overflow-x:auto;overscroll-behavior-x:contain}
+.scene svg{display:block;width:100%;height:auto}
+@media (max-width:600px){.scene .svgw svg{min-width:540px}}
+.scene .node rect{fill:var(--band);stroke:var(--band-line);stroke-width:1.4;transition:stroke .2s ease}
+.scene .node.on rect{stroke:var(--band-accent);stroke-width:2}
+.scene .node.bad rect{stroke:var(--band-bad);stroke-width:2}
+.scene .node text{font:500 12.5px var(--sans);fill:var(--band-fg)}
+.scene .node text.k{font:600 10px var(--cond);letter-spacing:.09em;fill:var(--band-muted);text-transform:uppercase}
+.scene .wire{stroke:var(--band-line);stroke-width:1.6;fill:none}
+.scene .pk{fill:var(--band-accent);transition:transform .9s var(--ease-io)}
+.scene .pk.bad{fill:var(--band-bad)}
+.scene .foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:13px 16px;border-top:1px solid var(--band-line);align-items:center;min-height:68px}
+.scene .foot .step{font:400 12px var(--mono);color:var(--band-muted)}
+.scene .foot .say{font-size:14px;color:var(--band-fg);grid-column:1/2}
+.scene .foot .cnt{grid-row:1/3;grid-column:2;text-align:right;font:400 11px var(--mono);color:var(--band-muted)}
+.scene .foot .cnt b{display:block;font:500 18px var(--mono);color:var(--band-fg)}
+.scene .foot .cnt b.bad{color:var(--band-bad)}
+
+/* hero atlas */
+.atlas{background:var(--band-2);border:1px solid var(--band-line);border-radius:6px;padding:18px 18px 14px;box-shadow:0 30px 60px -34px rgba(0,0,0,.55)}
+.atlas .ah{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:6px}
+.atlas .ah b{font:600 12px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--band-fg)}
+.atlas .ah span{font:400 12px var(--mono);color:var(--band-muted)}
+.atlas svg{display:block;width:100%;height:auto}
+.atlas .rl{font:600 11px var(--cond);letter-spacing:.07em;text-transform:uppercase}
+.atlas .pn{font:600 11.5px var(--cond);letter-spacing:.04em;fill:var(--band-fg)}
+.atlas .on{font:400 11px var(--mono);fill:var(--band-muted)}
+.atlas .blk{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){.atlas .blk{animation:pop .5s var(--ease) backwards}@keyframes pop{from{opacity:.001;transform:scale(.4)}}}
+.atlas .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--band-muted)}
+.atlas .lg i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+
+/* paths */
+.paths{display:grid;gap:12px}
+.path{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px 32px;align-items:center}
+@media (max-width:860px){.path{grid-template-columns:1fr}}
+.path h3{margin:2px 0 4px;font:600 21px/1.15 var(--cond);color:var(--ink)}
+.path p{margin:0;font-size:14px;color:var(--muted)}
+.stops{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;row-gap:18px}
+.stops li{position:relative;padding:22px 14px 0 0;font-size:13px;color:var(--text);min-width:0}
+.stops li::before{content:"";position:absolute;left:0;right:0;top:7px;height:4px;background:var(--c)}
+.stops li::after{content:"";position:absolute;left:0;top:1px;width:16px;height:16px;border-radius:50%;background:var(--panel);border:3px solid var(--c);box-sizing:border-box}
+.stops li.pl{color:var(--muted)}
+.stops li.pl::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 9px)}
+.stops li.pl::after{border-style:dashed;border-width:2px}
+.stops li.end{font-weight:600;color:var(--ink);padding-right:0}
+.stops li.end::before{display:none}
+.stops li.end::after{border-radius:2px;width:18px;background:var(--c)}
+.how{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:40px;align-items:start}
+@media (max-width:960px){.how{grid-template-columns:1fr}}
+.vsteps{list-style:none;margin:0;padding:0;counter-reset:v}
+.vsteps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.vsteps li:first-child{border-top:0;padding-top:0}
+.vsteps li::before{counter-increment:v;content:counter(v);width:28px;height:28px;border-radius:50%;border:2px solid var(--primary);display:grid;place-items:center;font:500 12.5px var(--mono);color:var(--primary-ink);grid-row:1/3}
+.vsteps h3{margin:2px 0 2px;font:600 16px/1.25 var(--cond);color:var(--ink)}
+.vsteps p{margin:0;font-size:14px;color:var(--muted)}
+.vsteps code{font:400 12.5px var(--mono);color:var(--ink);background:var(--fill);padding:1px 4px;border-radius:2px}
+
+/* palette switcher */
+.pal{display:flex;border:1px solid var(--band-line);border-radius:3px;overflow:hidden}
+.pal button{background:transparent;border:0;border-right:1px solid var(--band-line);color:var(--band-muted);padding:6px 9px;font:500 12px/1 var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pal button:last-child{border-right:0}
+.pal button:hover{color:var(--band-fg)}
+.pal button[aria-pressed="true"]{background:var(--band-2);color:var(--band-fg)}
+.pal .sw{display:inline-flex;width:18px;height:10px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.pal .sw i{flex:1}
+@media (max-width:900px){.pal button span.n{display:none}}
+
+/* how it teaches: a real sequence */
+.loop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:relative}
+.loop::before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line)}
+.loop li{list-style:none;padding:0 20px 0 0;position:relative}
+.loop .n{width:32px;height:32px;border-radius:50%;background:var(--panel);border:2px solid var(--primary);display:grid;place-items:center;font:500 13px var(--mono);color:var(--primary-ink);position:relative}
+.loop h3{margin:16px 0 6px;font:600 17px/1.25 var(--cond);color:var(--ink)}
+.loop p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+.loop code{font:400 12.5px var(--mono);color:var(--ink);background:var(--fill);padding:1px 4px;border-radius:2px}
+@media (max-width:960px){.loop{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 0}.loop::before{display:none}}
+@media (max-width:520px){.loop{grid-template-columns:1fr}}
+.loop{margin:0;padding:0}
+
+/* track index */
+.index{border-top:1px solid var(--bord)}
+.index a{display:grid;grid-template-columns:28px minmax(0,1.1fr) minmax(0,1.6fr) 150px 24px;gap:16px;align-items:center;padding:20px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text);transition:background .15s ease}
+.index a:hover{background:var(--panel)}
+.index .nm{font:600 clamp(20px,2.2vw,26px)/1.1 var(--cond);color:var(--ink)}
+.index .ex{font-size:14px;color:var(--muted)}
+.index .ct{font:400 13px var(--mono);color:var(--muted);text-align:right}
+.index .ct b{color:var(--ink);font-weight:500}
+.index .arr{color:var(--faint)}
+.index .sw{width:14px;height:14px;background:var(--c)}
+@media (max-width:760px){.index a{grid-template-columns:20px minmax(0,1fr) auto}.index .ex,.index .arr{display:none}}
+
+/* route map */
+.mapwrap{overflow-x:auto;overscroll-behavior-x:contain;margin:0 -22px;padding:0 22px}
+.mapwrap svg{display:block}
+.st{cursor:pointer}
+.st:hover circle.ring,.st:focus-visible circle.ring{stroke-width:5}
+.st text{font:500 12px var(--sans);fill:var(--text)}
+.st.plan text{fill:var(--muted)}
+.term text{font:600 11.5px var(--cond);letter-spacing:.06em;text-transform:uppercase}
+.trk text{font:600 12px var(--cond);letter-spacing:.08em;text-transform:uppercase}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+
+/* closing band */
+.closer{margin-top:72px;background:var(--panel);border:1px solid var(--line);border-radius:3px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:36px 40px;position:relative;overflow:hidden}
+.closer h2{font:600 clamp(24px,2.6vw,32px)/1.15 var(--cond);margin:0 0 8px;color:var(--ink)}
+.closer p{margin:0;color:var(--muted);max-width:60ch}
+@media (max-width:760px){.closer{grid-template-columns:1fr;padding:26px 22px}}
+
+/* ---------- TODAY ---------- */
+.next{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.next{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.next{grid-template-columns:1fr}}
+.nstep{padding:2px 18px 2px 0;margin-right:18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-width:0}
+.nstep:last-child{border-right:0;margin-right:0}
+@media (max-width:1100px){.nstep{border-right:0;padding:12px 0;margin:0;border-bottom:1px solid var(--line)}}
+.nstep .who{display:flex;align-items:center;gap:7px;font:600 12px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.06em}
+.nstep h3{margin:0;font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
+.nstep p{margin:0;font-size:13.5px;color:var(--muted)}
+.nstep .go{margin-top:auto;padding-top:6px;font:500 12.5px/1 var(--mono);color:var(--primary-ink);text-decoration:none}
+.tracks{display:grid;gap:14px}
+.trow{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:14px;align-items:center;font-size:14px}
+.trow .bars{display:flex;gap:2px;height:12px}
+.trow .bars i{flex:1;background:var(--fill)}
+.trow .bars i.b{background:var(--c)}
+.trow .bars i.p{background:transparent;border:1px dashed var(--bord)}
+.trow .n{font:400 12.5px var(--mono);color:var(--muted);text-align:right}
+@media (max-width:560px){.trow{grid-template-columns:1fr 70px}.trow .bars{grid-column:1/-1;grid-row:2}}
+.shelf{list-style:none;margin:0;padding:0}
+.shelf li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.shelf li:first-child{border-top:0;padding-top:0}
+.shelf code{font:400 12.5px var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.shelf .src{font-size:12.5px;color:var(--muted)}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--bord);min-width:min(100%,460px)}
+.tally div{padding:12px 12px 0 0}
+.tally .n{font:500 32px/1 var(--mono);color:var(--ink)}
+.tally .n.warn{color:var(--red)}
+.tally .k{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.3}
+
+/* ---------- CATALOGUE ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:22px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:3;background:var(--page);padding-block:10px;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.toolbar{position:static}}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--bord);border-radius:3px;background:var(--panel);overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 11px;font:500 13px/1 var(--sans);color:var(--muted);cursor:pointer;border-right:1px solid var(--line);white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--hover);color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--ink);box-shadow:inset 0 -2px 0 var(--primary)}
+.count{font:400 13px var(--mono);color:var(--muted);margin-left:auto}
+.tgroup{margin-bottom:40px}
+.tgroup h2{display:flex;align-items:baseline;gap:12px;font:600 22px/1.2 var(--cond);color:var(--ink);margin:0 0 4px}
+.tgroup h2 .sw{width:12px;height:12px;background:var(--c);align-self:center}
+.tgroup h2 small{font:400 13px var(--mono);color:var(--muted)}
+.tgroup > p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:3px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--text);min-height:168px;transition:border-color .15s ease,transform .2s var(--ease),box-shadow .2s var(--ease)}
+@media (hover:hover) and (pointer:fine){.tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(10,30,40,.35);border-color:var(--bord);border-top-color:var(--c)}}
+.tile h3{margin:0;font:600 17px/1.25 var(--cond);color:var(--ink)}
+.tile p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.tile .ft{margin-top:auto;display:grid;gap:7px}
+.tile .meter{height:4px;background:var(--fill);border-radius:1px;overflow:hidden}
+.tile .meter i{display:block;height:100%;background:var(--c)}
+.tile .meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font:400 12px var(--mono);color:var(--muted)}
+.tile .meta .sp{margin-right:auto}
+.tile.planned{background:transparent;border-style:dashed;border-top-style:solid;border-top-color:var(--bord)}
+.tile.planned h3{color:var(--text)}
+.tile.hl{box-shadow:0 0 0 2px var(--primary)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+
+/* ---------- COURSE ---------- */
+.chead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px 56px;padding-block:36px 32px;align-items:end}
+@media (max-width:900px){.chead{grid-template-columns:1fr}}
+.crumb{font-size:13.5px;color:var(--muted)}
+.crumb a{color:var(--muted)}
+.chead h1{font:600 clamp(34px,4.2vw,52px)/1.04 var(--cond);margin:10px 0 12px;color:var(--ink);letter-spacing:-.015em}
+.chead p{margin:0;color:var(--muted);font-size:17px;max-width:54ch}
+.cstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--bord)}
+.cstats div{padding:12px 10px 0 0}
+.cstats b{display:block;font:500 26px/1 var(--mono);color:var(--ink)}
+.cstats span{font-size:12.5px;color:var(--muted)}
+.mods{list-style:none;margin:0;padding:0;counter-reset:m}
+.mods li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.mods li:first-child{border-top:0;padding-top:2px}
+.mods .no{font:500 14px var(--mono);color:var(--faint)}
+.mods li.done .no{color:var(--primary-ink)}
+.mods h3{margin:0;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.mods li:not(.done) h3{color:var(--text);font-weight:500}
+.mods p{margin:3px 0 0;font-size:13.5px;color:var(--muted)}
+.inmod dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px 14px;margin:0;font-size:14px}
+.inmod dt{font:600 12px/1.6 var(--cond);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.inmod dd{margin:0}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:400 12.5px var(--mono)}
+.flow span{background:var(--fill);padding:3px 6px;border-radius:2px;color:var(--ink)}
+.flow i{color:var(--faint);font-style:normal}
+
+/* ---------- ROADMAP ---------- */
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media (max-width:900px){.stages{grid-template-columns:1fr}}
+.stage .big{font:500 13px var(--mono);color:var(--primary-ink)}
+.stage h2{margin:6px 0 6px;font:600 24px/1.15 var(--cond);color:var(--ink)}
+.stage p{margin:0;font-size:14px;color:var(--muted)}
+.ask{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;background:var(--sel);border:1px solid var(--line);border-left:3px solid var(--primary);padding:16px 20px;border-radius:3px;margin-bottom:12px}
+.ask p{margin:0;max-width:70ch}
+.ask b{color:var(--ink)}
+.fix{list-style:none;margin:0;padding:0;counter-reset:f}
+.fix li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.fix li:first-child{border-top:0;padding-top:2px}
+.fix li::before{counter-increment:f;content:"A" counter(f);font:500 13px var(--mono);color:var(--faint);padding-top:2px}
+.fix h3{margin:0;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.fix p{margin:3px 0 0;font-size:13.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.fix .sz{font:400 12px var(--mono);color:var(--muted);white-space:nowrap;padding-top:3px}
+.waves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+@media (max-width:960px){.waves{grid-template-columns:1fr}}
+.newc{list-style:none;margin:0;padding:0}
+.newc li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.newc li:first-child{border-top:0;padding-top:0}
+.newc .r{font:500 13px var(--mono);color:var(--faint)}
+.newc .t{font-weight:600;color:var(--ink);font-size:14.5px}
+a.t{text-decoration:none}a.t:hover{text-decoration:underline}
+.newc .w{grid-column:2/-1;font-size:13px;color:var(--muted)}
+.cols2{columns:2;column-gap:32px}
+.cols2 li{break-inside:avoid}
+@media (max-width:700px){.cols2{columns:1}}
+table.own{width:100%;border-collapse:collapse;font-size:14px}
+table.own th{text-align:left;font:600 12px var(--cond);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 12px 8px 0;border-bottom:1px solid var(--bord)}
+table.own td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.own td:first-child{font-weight:600;color:var(--ink);white-space:nowrap}
+
+/* ---------- PORTFOLIO ---------- */
+.flag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;align-items:start}
+@media (max-width:960px){.flag{grid-template-columns:1fr}}
+.flag h2{margin:4px 0 10px;font:600 clamp(28px,3vw,38px)/1.08 var(--cond);color:var(--ink)}
+.flag p,.pj p{margin:0 0 14px;color:var(--muted);font-size:15px;max-width:58ch}
+.req{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.ready{display:flex;align-items:center;gap:10px;margin-top:14px;font:400 13px var(--mono);color:var(--muted)}
+.ready .meter{flex:1;height:6px;background:var(--fill);max-width:240px}
+.ready .meter i{display:block;height:100%;background:var(--primary)}
+.ms{list-style:none;margin:18px 0 0;padding:0;border-left:2px solid var(--line)}
+.ms li{padding:0 0 14px 18px;position:relative;font-size:14px}
+.ms li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--primary)}
+.ms b{color:var(--ink);font-weight:600}
+.ms span{display:block;color:var(--muted);font-size:13.5px}
+.arch{overflow-x:auto}
+.arch svg{display:block;min-width:560px;width:100%;height:auto}
+.arch text{font:500 12px var(--sans);fill:var(--text)}
+.arch .k{font:600 10.5px var(--cond);letter-spacing:.08em;text-transform:uppercase;fill:var(--muted)}
+.proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media (max-width:960px){.proj{grid-template-columns:1fr}}
+.pj h3{margin:4px 0 8px;font:600 21px/1.15 var(--cond);color:var(--ink)}
+
+footer.site{border-top:1px solid var(--line);padding-block:26px 40px;font-size:13px;color:var(--faint)}
+footer.site .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+/* late overrides */
+.shelf .tag{align-self:start}
+.bar .wrap{gap:20px}
+.kbtn{min-width:190px}
+@media (max-width:1400px){.pal button span.n{display:none}}
+@media (max-width:560px){.hero .facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.bar .tools{flex-wrap:wrap}.kbtn{order:3;flex:1 1 100%}}
+.atlas .svgw{overflow-x:auto;overscroll-behavior-x:contain}
+@media (max-width:600px){.atlas .svgw svg{min-width:560px}}
+/* real build additions */
+.ext{display:inline-flex;align-items:center;gap:6px}
+.tile .open{font:500 12px/1 var(--mono);color:var(--primary-ink)}
+.tile.planned.soon{border-top-color:var(--c)}
+.vids{list-style:none;margin:0;padding:0}
+.vids li{padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.vids li:first-child{border-top:0;padding-top:0}
+.vids a{color:var(--ink);text-decoration:none;font-weight:500}
+.vids a:hover{text-decoration:underline}
+.vids span{display:block;font-size:12.5px;color:var(--muted)}
+.fix .st-doing{background:var(--amber-bg);color:var(--amber)}
+.fix .st-done{background:var(--green-bg);color:var(--green)}
+.fix .right{display:flex;flex-direction:column;align-items:end;gap:6px}
+.sync{font:400 11.5px/1 var(--mono);color:var(--band-muted);white-space:nowrap}
+@media (max-width:760px){.sync{display:none}}
+.pj .go{margin-top:10px}
+</style>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="#welcome" aria-label="Explorer Atlas home">
+      <svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M5 22 L12 15 L17 18 L25 8" fill="none" stroke="var(--band-accent)" stroke-width="2.5"/><circle cx="12" cy="15" r="2.4" fill="var(--band)" stroke="var(--band-accent)" stroke-width="2"/><circle cx="17" cy="18" r="2.4" fill="var(--band)" stroke="var(--band-accent)" stroke-width="2"/></svg>
+      <b>EXPLORER <i>ATLAS</i></b>
+    </a>
+    <nav class="tabs" aria-label="Pages">
+      <a href="#welcome" data-r="welcome">Welcome</a>
+      <a href="#today" data-r="today">Today</a>
+      <a href="#catalogue" data-r="catalogue">Catalogue</a>
+      <a href="#roadmap" data-r="roadmap">Roadmap</a>
+      <a href="#portfolio" data-r="portfolio">Portfolio</a>
+    </nav>
+    <div class="tools">
+      <span class="sync" id="sync" role="status"></span>
+      <label class="kbtn"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6"/></svg>
+        <input id="q-top" type="search" placeholder="Search 51 courses" aria-label="Search courses" autocomplete="off"><kbd>/</kbd></label>
+      <div class="pal" role="group" aria-label="Colour theme">
+        <button type="button" data-pal="teal" title="Teal"><span class="sw"><i style="background:#0b1a22"></i><i style="background:#3fc2d9"></i></span><span class="n">Teal</span></button>
+        <button type="button" data-pal="powder" title="Powder blue"><span class="sw"><i style="background:#13294b"></i><i style="background:#a9cdee"></i></span><span class="n">Powder</span></button>
+      </div>
+      <span class="av" title="Ananya Suman" aria-label="Signed in as Ananya Suman">AS</span>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+<footer class="site"><div class="wrap"><span>Explorer Atlas · The Learning Project · Designed by Suman Mondal</span><span id="foot-src">Course status from the course folders and the 20 Nov audit. Links open each Explorer in a new tab.</span></div></footer>
+
+<script>
+const T={
+ data:{n:'Data',c:'--t-data',ex:'Pipelines, warehouses, lakehouses and the SQL that runs on them',end:'Data-quality tool',proj:1},
+ cloud:{n:'Cloud & Platform',c:'--t-cloud',ex:'Azure, AWS, DevOps, containers and what it all costs',end:'Streaming platform',proj:1},
+ ai:{n:'AI',c:'--t-ai',ex:'From the maths to agents, RAG and running models in production',end:'GenAI assistant',proj:1},
+ eng:{n:'Engineering',c:'--t-eng',ex:'Systems, APIs, security, languages and the platforms companies run',end:'DataFlow Studio',proj:1},
+ prod:{n:'Product & Business',c:'--t-prod',ex:'Product, design, analytics and the industries data work lives in',end:'Case studies',proj:0},
+ mind:{n:'Thinking & Economics',c:'--t-mind',ex:'Maths, decisions, markets, behaviour and systems',end:'Decision memos',proj:0},
+ career:{n:'Career',c:'--t-career',ex:'Interviews and talking to the people who decide',end:'Interview-ready',proj:0},
+};
+const ORDER=['data','cloud','ai','eng','prod','mind','career'];
+// live: [id, name, short, track, built, total, unit, flags, waiting, line]
+const C=[
+ ['de','Data Engineering','Data Eng','data',1,10,'modules',['bug'],'Module 1 quiz and teach-back','Follow one TV play event from collector to the 09:30 dashboard'],
+ ['data-modelling','Data Modelling','Modelling','data',1,10,'modules',['bug'],'Module 1 quiz, teach-back, lab','Grain, star schemas and slowly changing dimensions'],
+ ['darch','Data Architecture','Architecture','data',1,10,'modules',['bug'],'Lab 1 pipeline run','Where data lives: warehouse, lake, lakehouse, mesh'],
+ ['db','Database Management','Databases','data',1,40,'sessions',['bug'],'Quiz and the ride-hailing DB map','Engines, transactions, indexes and recovery'],
+ ['dg','Data Governance','Governance','data',1,10,'modules',[],'Module 1 quiz and gov_lab.py','Owners, catalogues, policies that hold up'],
+ ['ds','Data Strategy','Strategy','data',1,10,'modules',[],'Module 1 quiz and teach-back','Turning data work into a funded plan'],
+ ['pyspark','PySpark','PySpark','data',1,10,'modules',[],'Module 1 quiz and lab','DataFrames, plans, shuffles and skew'],
+ ['databricks','Databricks','Databricks','data',1,10,'modules',[],'Module 1 quiz and lab','Lakehouse platform, jobs and Unity Catalog'],
+ ['snowflake','Snowflake','Snowflake','data',1,10,'modules',[],'Module 1 quiz and lab','Virtual warehouses, micro-partitions and cost'],
+ ['fabric','Microsoft Fabric','Fabric','data',1,10,'modules',['bug','clean'],'Module 1 lab on a trial workspace','OneLake, notebooks, pipelines and semantic models'],
+ ['privacy','Data Privacy and AI Readiness','Privacy','data',1,9,'modules',[],'Module 1 quiz and privacy_lab.py','GDPR, DPDP and getting data ready for AI'],
+ ['cloud','Cloud Engineering','Cloud','cloud',3,28,'sessions',['bug','gap'],'1.1 quiz and lab, then 1.2 Networking','Azure and AWS for data engineers, in three parts'],
+ ['devops','DevOps','DevOps','cloud',1,13,'sessions',['bug','clean'],'Session 0 quiz and lab','From commit to production for a data team'],
+ ['aif','AI Foundations','AI Found.','ai',1,10,'modules',['bug'],'Module 1 quiz and lab1.py','From vectors and gradients to LLMs and RAG'],
+ ['ai','AI Engineering','AI Eng','ai',1,10,'modules',['bug','clean'],'Module 1 lab (Ollama, about 2 GB)','Building with models, local and hosted'],
+ ['dsml','Data Science and ML','DS & ML','ai',1,12,'modules',[],'churn_lab.py results','Models with the maths shown, on a churn problem'],
+ ['system-design','System Design','Sys Design','eng',1,10,'modules',['bug','std'],'Upgrade first, then Module 2','One dashboard request through DNS, cache and database'],
+ ['sysarch','System Architecture','Sys Arch','eng',1,10,'modules',[],'export_lab.py results','Styles, boundaries and the trade-offs between them'],
+ ['api','APIs and Data Exchange','APIs','eng',1,14,'sessions',['std'],'Session 1 practice ladder','131 API terms across 14 sessions'],
+ ['graph-email','Graph and Email APIs','Graph mail','eng',1,7,'sessions',['bug','std','fold'],'Your go-ahead on Sessions 1 to 6','Reading a mailbox through Microsoft Graph'],
+ ['protocols','Network Protocols','Protocols','eng',1,10,'modules',[],'Lab 1 timings from phases.py','One HTTPS request from DNS to HTTP/2'],
+ ['appsec','Application Security','AppSec','eng',1,10,'modules',[],'Quiz, lab and audit rows','Injection, auth and reviewing code like an auditor'],
+ ['dsa','Data Structures and Algorithms','DSA','eng',1,10,'modules',[],'Quiz and lab timings','The structures and timings interviews ask about'],
+ ['python','Python','Python','eng',1,10,'modules',[],'Quiz and speed.py lines','Python for data work, measured as you go'],
+ ['rust','Rust','Rust','eng',1,10,'modules',['pause'],'Lab 1 output','Ownership and memory, one compiler error at a time'],
+ ['fde','Forward Deployed Engineering','FDE','eng',1,10,'modules',[],'One-page pilot scope','Shipping software inside a customer'],
+ ['pm','Product Management','Product','prod',0.25,10,'modules',['bug','std'],'Exercise 1 rewrite (scored 5/10)','Discovery, scope and the metric that matters'],
+ ['uiux','UI/UX for Data Products','UI/UX','prod',1,10,'modules',[],'Lab 1 filter test results','Design for dashboards and data tools'],
+];
+// planned: [id, name, short, track, line, wave]  (id is the registry key a new course uses when it goes live)
+const P=[
+ ['sql','SQL','SQL','data','Window functions, joins and reading query plans',1],
+ ['applied-maths','Applied Maths','Maths','mind','Four parts: statistics, probability, linear algebra, calculus',1],
+ ['power-bi','Power BI and DAX','Power BI','data','Models, measures and filter context',1],
+ ['genai','Generative AI','GenAI','ai','Agents, RAG and LangGraph',1],
+ ['dbt','dbt and Analytics Engineering','dbt','data','Models, tests, docs and lineage',2],
+ ['kafka','Kafka and Real-time Streaming','Kafka','data','Topics, partitions, consumers and exactly-once',2],
+ ['product-analytics','Product Analytics and Experiments','Experiments','prod','Funnels, retention and A/B tests on a streaming app',2],
+ ['sap-hana','SAP HANA','SAP HANA','data','In-memory tables, CDS views and getting data out',2],
+ ['llmops','LLMOps','LLMOps','ai','Evals, tracing, cost and guardrails in production',2],
+ ['kubernetes','Kubernetes','Kubernetes','cloud','Pods to Helm, then run a pipeline on a cluster',2],
+ ['finops','FinOps and Cloud Cost','FinOps','cloud','Tags, budgets and unit cost per pipeline',2],
+ ['go','Go','Go','eng','Ends with a small Go service you ship',2],
+ ['cpp','C++','C++','eng','Memory, RAII and performance you can measure',2],
+ ['servicenow','ServiceNow','ServiceNow','eng','Tables, flows and integrations',2],
+ ['fintech','Fintech Technologies','Fintech','prod','Payments, ledgers and risk',2],
+ ['logistics','Logistics Technologies','Logistics','prod','Shipments, routing and tracking data',2],
+ ['perf-marketing','Performance Marketing','Perf. Marketing','prod','Attribution, CAC and ROAS',2],
+ ['behavioural','Behavioural Interviews','Behavioural','career','STAR stories built from your own projects',2],
+ ['cxo','CXO Presentation and Reporting','CXO','career','One page, one number, one decision',2],
+ ['decisions','Strategy and Decisions','Decisions','mind','Game theory, mechanism design, decision theory',2],
+ ['economics','Economics for Tech','Economics','mind','Pricing, markets and platforms',2],
+ ['behaviour-mind','Behaviour and Mind','Behaviour','mind','Behavioural economics and psychology',2],
+ ['systems-thinking','Systems Thinking','Systems','mind','Stocks, flows and feedback loops',2],
+];
+// Where each live course is published. New courses arrive through the registry (see loadRegistry below).
+const U={de:'38zyKB8XkuAPvvtufqPx2t','data-modelling':'Bd3vE7tmDt8GBTj14qVSWV',darch:'Pa4qazxtqKtmH7KJ46pVJQ',db:'1uvvdDvvcNzGAzvgGopMzV',dg:'CKvN8KfWXG813FNx6sJAM5',ds:'41TWwrrC3k7Zgc6e1J3P1r',pyspark:'CoMGcNS4pGZckdByZDWvb2',databricks:'PmZyS47sBeaLbNBJ7GhBN1',snowflake:'XfzBF7t7sNx4jQbR3JXwzb',fabric:'Xqhz5U1cXdfNwYCk3Khgeo',privacy:'SLStuoNh94iUHFPW4P1VP3',cloud:'Jzzdh2tyHEy1zeH8RNasgu',devops:'6LqM2szjSfoQ4N2vfFYRE6',aif:'C8FnYBQAiH796dqgUosEuG',ai:'NqvKTucBmFASmF42tTC2f1',dsml:'98guPHWTc1QNoWuXbXXUJU','system-design':'RDAxLoS8JwU7h9p4QxVXfZ',sysarch:'RjahnAmCuEB8SqggYTujXx',api:'T4SLzfb3Lx4UehL8CCQznq','graph-email':'6JMbiXT5Pfbvy4CdxZgAVG',protocols:'NqcxL7YUbX6oJZFziRbgTa',appsec:'UUMnuBLYfeJ4tzZLWtnwdC',dsa:'AqBWZPn6N4uH9P74jd6R3i',python:'REgKGFZj5p2EzX3mnDzKMc',rust:'7NYrpZWtdmaDmyBXVq9gbj',fde:'QS22q28sK9dSF2RM8axDM4',pm:'3dGMJ7ijppaGpT1ae9wzYi',uiux:'X1zwKeaUiVRDVUYe7TdFfu'};
+Object.keys(U).forEach(k=>U[k]='https://claude.ai/artifact/'+U[k]);
+// Her reference videos ("Learn 2026" playlist), attached to the course that teaches them
+const VID=[
+ ['SSKVgrwhzus','SQL','sql'],['soTfFFIQQ8U','System design, part 1','system-design'],['h3St8AXYwCs','System design, part 2','system-design'],['S6jy0T85DFs','AI system design','system-design'],
+ ['yib9g0U6VkQ','APIs, part 1','api'],['7iHl71nt49o','APIs, part 2','api'],
+ ['Mv7eiQFQQ1E','Agentic AI system','ai'],['Zy7EXDONlTY','Agentic AI','ai'],['q08xK7Jd1nM','RAG','ai'],['jGg_1h0qzaM','LangGraph','ai'],
+ ['6-VCcmP0WkA','ServiceNow','servicenow'],['AVy0hy4qSnQ','Go','go'],
+];
+const yt=id=>'https://www.youtube.com/watch?v='+id;
+const FL={bug:['red','Play freeze'],std:['amb','Below standard'],clean:['amb','Lab clean-up'],gap:['amb','1.2–1.6 unbuilt'],fold:['dash','Fold into APIs'],pause:['dash','Pause suggested']};
+let LIVE, NEW, ALL, BUGS;
+function recount(){LIVE=C.length;NEW=P.length;ALL=LIVE+NEW;BUGS=C.filter(c=>c[7].includes('bug')).length;const q=document.getElementById('q-top');if(q)q.placeholder=`Search ${ALL} courses`}
+recount();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const cv=t=>`var(${T[t].c})`;
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+let state={track:'all',status:'all',q:'',hl:null,course:'de',view:'tiles'};
+const icoArrow='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+
+/* ================= WELCOME ================= */
+const PROJ={data:'Data-quality tool',cloud:'Streaming platform',ai:'GenAI assistant',eng:'DataFlow Studio'};
+function atlasSvg(){
+  const bx=150,bs=15,bg=4,rowH=40,top=14,px=478;
+  let s=`<svg viewBox="0 0 640 ${top+ORDER.length*rowH}" role="img" aria-label="All ${ALL} courses by track: filled squares are live, outlined squares are on the roadmap, four tracks lead to a portfolio project">`;
+  let k=0;
+  ORDER.forEach((t,i)=>{
+    const y=top+i*rowH, col=`var(--bt-${t})`, b=C.filter(c=>c[3]===t), p=P.filter(x=>x[3]===t);
+    s+=`<text class="rl" x="0" y="${y+12}" fill="${col}">${T[t].n}</text>`;
+    const all=[...b.map(c=>[c[1],1]),...p.map(x=>[x[1],0])];
+    all.forEach((c,j)=>{const x=bx+j*(bs+bg);k++;
+      s+=c[1]?`<rect class="blk" style="animation-delay:${k*14}ms" x="${x}" y="${y}" width="${bs}" height="${bs}" rx="2" fill="${col}"><title>${esc(c[0])} · live</title></rect>`
+             :`<rect class="blk" style="animation-delay:${k*14}ms" x="${x+1}" y="${y+1}" width="${bs-2}" height="${bs-2}" rx="2" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 2"><title>${esc(c[0])} · on the roadmap</title></rect>`;});
+    const ex=bx+all.length*(bs+bg)+2;
+    if(PROJ[t]){
+      s+=`<path d="M${ex} ${y+7.5} H${px}" stroke="${col}" stroke-width="1.5" stroke-dasharray="2 5" opacity=".8"/>`;
+      s+=`<rect x="${px}" y="${y-5}" width="160" height="26" rx="3" fill="var(--band)" stroke="${col}" stroke-width="1.5"/><text class="pn" x="${px+10}" y="${y+12}">${PROJ[t]}</text>`;
+    } else s+=`<text class="on" x="${ex+8}" y="${y+12}">${b.length} live · ${p.length} coming</text>`;
+  });
+  return s+`</svg>`;
+}
+const PATHS=[
+ ['Data engineer','From Python to a multi-tenant ETL product.',['python','sql','db','data-modelling','de','pyspark','databricks','dbt','kafka'],'DataFlow Studio','data'],
+ ['AI engineer','From the maths to an assistant that is traced and evaluated.',['python','applied-maths','aif','dsml','ai','genai','llmops'],'GenAI assistant','ai'],
+ ['Interview sprint','The courses interviewers test most, ending with how you tell it.',['sql','dsa','system-design','api','behavioural','cxo'],'Interview-ready','career'],
+];
+function stopName(id){const c=C.find(x=>x[0]===id);if(c)return [c[2],1];const p=P0.find(x=>x[0]===id);return [p?p[2]:id,0]}
+function welcome(){
+  return `<section class="view" style="padding-bottom:0">
+  <div class="hero"><div class="wrap">
+    <div>
+      <div class="kick">The Learning Project</div>
+      <h1>Every course you are taking, <span>on one map.</span></h1>
+      <p class="lede">Explorer Atlas brings your interactive courses together: what is live, what is waiting on you, what comes next, and the four projects they lead to.</p>
+      <div class="ctas"><a class="btn" href="#today">Pick up where you left off ${icoArrow}</a><a class="btn ghost" href="#catalogue">Browse the catalogue</a></div>
+      <div class="facts">
+        <div><b class="mono">${LIVE}</b>courses live</div>
+        <div><b class="mono">${NEW}</b>coming next</div>
+        <div><b class="mono">7</b>tracks</div>
+        <div><b class="mono">4</b>projects to build</div>
+      </div>
+    </div>
+    <figure class="atlas" style="margin:0">
+      <div class="ah"><b>The Atlas</b><span>${ALL} courses · one square each</span></div>
+      <div class="svgw">${atlasSvg()}</div>
+      <div class="lg"><span><i style="background:var(--band-fg)"></i>Module 1 live</span><span><i style="border:1.5px dashed var(--band-fg)"></i>On the roadmap</span><span><i style="border:1.5px solid var(--band-fg);width:16px;border-radius:2px"></i>Portfolio project</span></div>
+    </figure>
+  </div></div>
+
+  <div class="wrap">
+    <section class="sec">
+      <div class="sechead"><div><div class="lbl">How a module works</div><h2>Watch it run, break it, then prove it yourself</h2></div>
+      <p>Every module in every course follows the same six steps. Try the preview: it is Module 1 of Data Engineering.</p></div>
+      <div class="how">
+        <ol class="vsteps">
+          <li><h3>Run the scene</h3><p>Follow one real event through a live diagram, step by step.</p></li>
+          <li><h3>Predict</h3><p>Guess what happens next before the step runs.</p></li>
+          <li><h3>Break it</h3><p>Switch on a real failure, like a retry that appends twice.</p></li>
+          <li><h3>Lab</h3><p>Rebuild it on your own machine. Here: a DuckDB mini lakehouse.</p></li>
+          <li><h3>Quiz</h3><p>Short questions, marked straight away, with the reason for each answer.</p></li>
+          <li><h3>Teach it back</h3><p>Explain it in your own words. The next module opens with recall questions.</p></li>
+        </ol>
+        ${scene()}
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sechead"><div><div class="lbl">Learning paths</div><h2>Not sure where to start? Follow a path</h2></div>
+      <p>Each path is an order through the catalogue that ends in something you can show. Dashed stops are courses still to be built.</p></div>
+      <div class="paths">${PATHS.map(p=>`<section class="panel path" style="--c:${cv(p[4])}"><div><div class="lbl">${p[2].length} courses</div><h3>${p[0]}</h3><p>${p[1]}</p></div>
+        <ol class="stops">${p[2].map(id=>{const [n,l]=stopName(id);return `<li class="${l?'':'pl'}">${esc(n)}</li>`}).join('')}<li class="end">${p[3]}</li></ol></section>`).join('')}</div>
+    </section>
+
+    <section class="sec">
+      <div class="sechead"><div><div class="lbl">Seven tracks</div><h2>Or browse by track</h2></div>
+      <p>Four tracks end in a portfolio project. The other three build the judgement and the story around it.</p></div>
+      <nav class="index" aria-label="Tracks">
+        ${ORDER.map(t=>{const b=C.filter(c=>c[3]===t).length,p=P.filter(x=>x[3]===t).length;
+          return `<a href="#catalogue" data-track="${t}" style="--c:${cv(t)}"><span class="sw"></span><span class="nm">${T[t].n}</span><span class="ex">${T[t].ex}</span><span class="ct"><b>${b}</b> live · <b>${p}</b> new</span><span class="arr">${icoArrow}</span></a>`}).join('')}
+      </nav>
+    </section>
+
+    <div class="closer" style="--c:var(--r-proj)">
+      <div><h2>DataFlow Studio is where it all comes together</h2><p>A multi-tenant ETL product built from scratch once its 13 prerequisite courses are done. Three smaller projects lead up to it.</p></div>
+      <a class="btn" href="#portfolio">See the portfolio ${icoArrow}</a>
+    </div>
+  </div></section>`;
+}
+const SC=[ // node index, caption, time
+ [0,'A viewer presses play. The app sends one play event.','20:14:07'],
+ [1,'The collector validates it and stamps an event ID.','20:14:07'],
+ [2,'Kafka keeps it in the play-events topic until a job reads it.','20:14:08'],
+ [3,'Bronze: raw events land as Parquet, partitioned by hour.','20:15:00'],
+ [4,'02:00 Airflow run. Silver removes duplicate event IDs.','02:00'],
+ [5,'Gold: rows join fact_viewing_session.','02:41'],
+ [6,'Fourteen checks run on row counts, nulls and freshness.','03:05'],
+ [7,'05:30 BI refresh. The analyst opens it at 09:30.','05:30'],
+];
+function scene(){
+  const N=[['App','Player app'],['Collector','Validate + ID'],['Kafka','play-events'],['Bronze','Parquet / hour'],['Silver','Dedupe'],['Gold','fact_viewing…'],['Checks','14 rules'],['BI','05:30 refresh']];
+  const pos=[[20,34],[160,34],[300,34],[440,34],[440,150],[300,150],[160,150],[20,150]];
+  let s=`<div class="scene" role="region" aria-label="Example Explorer scene: Data Engineering Module 1">
+   <div class="top"><span class="t">Data Engineering · Module 1</span><span class="m">Life of one play event</span>
+   <div class="ctrl"><button type="button" id="sc-play" aria-label="Pause">❚❚ Pause</button><button type="button" id="sc-step">Step</button><button type="button" id="sc-break" aria-pressed="false">Break: retry twice</button></div></div>
+   <div class="svgw"><svg viewBox="0 0 580 226" aria-hidden="true">
+   <path class="wire" d="M140 58 H160 M280 58 H300 M420 58 H440 M500 82 V150 M440 174 H420 M300 174 H280 M160 174 H140"/>`;
+  N.forEach((n,i)=>{const [x,y]=pos[i];s+=`<g class="node" id="sn${i}"><rect x="${x}" y="${y}" width="120" height="48" rx="3"/><text class="k" x="${x+11}" y="${y+18}">${n[0]}</text><text x="${x+11}" y="${y+36}">${n[1]}</text></g>`});
+  s+=`<circle class="pk" id="pk" r="6" cx="0" cy="0" style="transform:translate(80px,58px)"/><circle class="pk bad" id="pk2" r="6" cx="0" cy="0" style="transform:translate(80px,58px);opacity:0"/></svg></div>
+   <div class="foot"><span class="step mono" id="sc-n">Step 1 of 8 · 20:14:07</span><span class="say" id="sc-say" aria-live="polite">${SC[0][1]}</span>
+   <span class="cnt">rows in gold<b id="sc-rows">0</b></span></div></div>`;
+  return s;
+}
+let sc={i:0,timer:null,broken:false,playing:true};
+const SP=[[80,58],[220,58],[360,58],[500,58],[500,174],[360,174],[220,174],[80,174]];
+function scDraw(){
+  const i=sc.i; SP.forEach((_,k)=>{const n=$('#sn'+k);if(!n)return;n.classList.toggle('on',k===i);n.classList.toggle('bad',sc.broken&&i>=5&&(k===5||k===6&&i>=6))});
+  const pk=$('#pk'),pk2=$('#pk2'); if(!pk) return;
+  pk.style.transform=`translate(${SP[i][0]}px,${SP[i][1]}px)`;
+  const dup=sc.broken&&i>=4; pk2.style.opacity=dup?1:0; pk2.style.transform=`translate(${SP[i][0]+(dup?14:0)}px,${SP[i][1]+(dup?-10:0)}px)`;
+  let say=SC[i][1];
+  if(sc.broken&&i===4) say='The job failed half way and retried. Silver now holds the same events twice.';
+  if(sc.broken&&i===5) say='Gold appends both copies. Viewing minutes double for that hour.';
+  if(sc.broken&&i===6) say='The row-count check fails: 2.0× yesterday. The refresh is held back.';
+  if(sc.broken&&i===7) say='No refresh at 05:30. The analyst sees yesterday’s numbers and a warning.';
+  $('#sc-say').textContent=say; $('#sc-n').textContent=`Step ${i+1} of 8 · ${SC[i][2]}`;
+  const r=i>=5?(sc.broken?2409102:1204551):0; const el=$('#sc-rows'); el.textContent=r.toLocaleString('en-IN'); el.classList.toggle('bad',sc.broken&&i>=5);
+}
+function scStart(){
+  clearInterval(sc.timer); sc.i=0;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  sc.playing=!reduce; scDraw(); scBtn();
+  if(sc.playing) sc.timer=setInterval(()=>{sc.i=(sc.i+1)%8;scDraw()},2200);
+  $('#sc-play').onclick=()=>{sc.playing=!sc.playing;clearInterval(sc.timer);if(sc.playing)sc.timer=setInterval(()=>{sc.i=(sc.i+1)%8;scDraw()},2200);scBtn()};
+  $('#sc-step').onclick=()=>{sc.playing=false;clearInterval(sc.timer);sc.i=(sc.i+1)%8;scDraw();scBtn()};
+  $('#sc-break').onclick=e=>{sc.broken=!sc.broken;e.currentTarget.setAttribute('aria-pressed',sc.broken);scDraw()};
+}
+function scBtn(){const b=$('#sc-play');if(b){b.textContent=sc.playing?'❚❚ Pause':'▶ Play';b.setAttribute('aria-label',sc.playing?'Pause':'Play')}}
+
+function routeMap(){
+  const gap=48,x0=206,top=110,rowH=92,maxSt=16,termX=x0+(maxSt-1)*gap+26;
+  const W=termX+170, H=top+ORDER.length*rowH-46;
+  const waiting=new Set(['cloud','pm','protocols','db']);
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Route map: seven tracks of courses, ending in projects and outcomes">`;
+  ORDER.forEach((t,i)=>{
+    const y=top+i*rowH, col=cv(t);
+    const b=C.filter(c=>c[3]===t), p=P.filter(x=>x[3]===t);
+    const lastB=b.length?x0+(b.length-1)*gap:x0-24;
+    s+=`<g class="trk"><text x="0" y="${y+4}" fill="${col}">${T[t].n}</text></g>`;
+    if(b.length) s+=`<line x1="${x0-20}" y1="${y}" x2="${lastB}" y2="${y}" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`;
+    s+=`<line x1="${Math.max(lastB,x0-20)}" y1="${y}" x2="${termX}" y2="${y}" stroke="${col}" stroke-width="7" stroke-dasharray="2 9" stroke-linecap="round" opacity=".65"/>`;
+    b.forEach((c,j)=>{const x=x0+j*gap,w=waiting.has(c[0]);
+      s+=`<g class="st" tabindex="0" role="link" aria-label="${esc(c[1])}" data-id="${c[0]}"><title>${esc(c[1])}: ${esc(c[8])}</title>
+      <text transform="translate(${x+2},${y-15}) rotate(-40)">${esc(c[2])}</text>
+      <circle class="ring" cx="${x}" cy="${y}" r="7.5" fill="${w?'var(--ink)':'var(--panel)'}" stroke="var(--ink)" stroke-width="3"/></g>`;});
+    p.forEach((c,j)=>{const x=x0+(b.length+j)*gap;
+      s+=`<g class="st plan" tabindex="0" role="link" aria-label="${esc(c[1])}, on the roadmap" data-name="${c[0]}"><title>${esc(c[1])} (on the roadmap)</title>
+      <text transform="translate(${x+2},${y-15}) rotate(-40)">${esc(c[2])}</text>
+      <circle class="ring" cx="${x}" cy="${y}" r="7" fill="var(--panel)" stroke="var(--faint)" stroke-width="2" stroke-dasharray="3 2.5"/></g>`;});
+    const pr=T[t].proj;
+    s+=`<g class="term"><rect x="${termX}" y="${y-16}" width="164" height="32" rx="2" fill="var(--panel)" stroke="${pr?col:'var(--bord)'}" stroke-width="${pr?2.5:1.5}" ${pr?'':'stroke-dasharray="4 3"'}/>
+      <text x="${termX+11}" y="${y+4.5}" fill="${pr?'var(--ink)':'var(--muted)'}">${T[t].end}</text></g>`;
+  });
+  return s+`</svg>`;
+}
+
+/* ================= TODAY ================= */
+function today(){
+  const steps=[
+    ['cloud','Cloud 1.1','Send your 1.1 quiz score and lab results','Then 1.2 Networking opens with recall questions.','cloud'],
+    ['prod','Product','Rewrite Exercise 1, or move to Lesson 1.2','Scored 5/10. Ask problem questions before feature questions.','pm'],
+    ['eng','Protocols','Run phases.py and paste the four timings','DNS, TCP, TLS and first byte, on your network.','protocols'],
+    ['data','Databases','Finish the ride-hailing DB map','It becomes the ER diagram that opens Session 1.2.','db'],
+  ];
+  return `<section class="view"><div class="wrap">
+  <div class="pagehead"><div><div class="lbl">${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div><h1>Good to see you, Ananya</h1><p>Every live course moves on when you send its quiz and lab. These are the ones worth doing first.</p></div>
+    <div class="tally"><div><div class="n">${LIVE}</div><div class="k">live</div></div><div><div class="n">${NEW}</div><div class="k">coming</div></div><div><div class="n">4</div><div class="k">projects</div></div><div><div class="n warn">${BUGS}</div><div class="k">need the Play fix</div></div></div></div>
+  <div class="grid">
+    <section class="panel s12" style="--c:var(--r-next)"><h2 class="ptitle">Next steps<span class="aside">start with the plan</span></h2>
+      <div class="next">
+        <div class="nstep" style="--c:var(--primary)"><div class="who"><span class="dot"></span>Roadmap</div><h3>The plan is under way</h3><p>Fixes first, then SQL, Applied Maths, Power BI and Generative AI. Watch each step land here.</p><a class="btn sm" href="#roadmap" style="margin-top:auto;align-self:start">Track the roadmap</a></div>
+        ${steps.map(s=>`<div class="nstep" style="--c:${cv(s[0])}"><div class="who"><span class="dot"></span>${s[1]}</div><h3>${s[2]}</h3><p>${s[3]}</p><a class="go" href="#course-${s[4]}">Open course →</a></div>`).join('')}
+      </div>
+    </section>
+    <section class="panel s7"><h2 class="ptitle">Progress by track<span class="aside">one block per course</span></h2>
+      <div class="tracks">${ORDER.map(t=>{const b=C.filter(c=>c[3]===t).length,p=P.filter(x=>x[3]===t).length;
+        return `<div class="trow" style="--c:${cv(t)}"><span>${T[t].n}</span><span class="bars">${'<i class="b"></i>'.repeat(b)}${'<i class="p"></i>'.repeat(p)}</span><span class="n">${b} / ${b+p}</span></div>`}).join('')}</div>
+      <p style="margin:16px 0 0;font-size:13px;color:var(--muted)">Filled blocks have Module 1 live. Dashed blocks are on the roadmap.</p>
+    </section>
+    <section class="panel s5" style="--c:var(--r-int)"><h2 class="ptitle">Interview hub</h2>
+      <ul class="shelf">
+        <li><span>20-second answers for 131 API terms<br><span class="src">APIs, Interview depth</span></span><span class="tag grn">ready</span></li>
+        <li><span>System design whiteboard drills<br><span class="src">System Design, System Architecture</span></span><span class="tag">2 courses</span></li>
+        <li><span>Coding screens with timings<br><span class="src">DSA, Python</span></span><span class="tag">2 courses</span></li>
+        <li><span>SQL screen, STAR stories, CXO readout<br><span class="src">New courses</span></span><span class="tag dash">coming</span></li>
+      </ul>
+    </section>
+    <section class="panel s6" style="--c:var(--r-lab)"><h2 class="ptitle">Lab shelf<span class="aside">15 lab folders</span></h2>
+      <ul class="shelf">
+        <li><span><code>appsec/lab1/injection_lab.py</code><br><span class="src">Break and fix a raw SQL query</span></span><span class="tag">Python</span></li>
+        <li><span><code>darch/lab1/pipeline.py</code><br><span class="src">A unit mismatch moving through a pipeline</span></span><span class="tag">Python</span></li>
+        <li><span><code>protocols/lab1/phases.py</code><br><span class="src">Time DNS, TCP, TLS and first byte</span></span><span class="tag">Python</span></li>
+        <li><span><code>rust/lab1/orders_summary</code><br><span class="src">2 M rows: move versus clone memory</span></span><span class="tag">Cargo</span></li>
+        <li><span><code>fabric/lab1/cell1–4.py</code><br><span class="src">Notebook cells on a trial workspace</span></span><span class="tag amb">add clean-up</span></li>
+      </ul>
+    </section>
+    <section class="panel s6" style="--c:var(--r-cheat)"><h2 class="ptitle">Cheat sheets</h2>
+      <ul class="shelf">
+        <li><span>Azure ↔ AWS service map<br><span class="src">Cloud Part 3, same or different</span></span><span class="tag">in Cloud</span></li>
+        <li><span>One glossary for every course<br><span class="src">All terms, searchable</span></span><span class="tag dash">with build</span></li>
+        <li><span>Which course owns which topic<br><span class="src">Star schemas, RAG, streaming, IaC</span></span><span class="tag dash">with build</span></li>
+        <li><span>SQL windows, DAX patterns, probability rules<br><span class="src">From the first new courses</span></span><span class="tag dash">coming</span></li>
+      </ul>
+    </section>
+  </div></div></section>`;
+}
+
+/* ================= CATALOGUE ================= */
+function statusOf(c){return c[7].some(f=>f!=='pause')?'fix':'live'}
+function catalogue(){
+  return `<section class="view"><div class="wrap">
+  <div class="pagehead"><div><div class="lbl">Catalogue</div><h1>${ALL} courses in seven tracks</h1><p>${LIVE} have Module 1 live. ${NEW} more are on the roadmap, starting with SQL, Applied Maths, Power BI and Generative AI.</p></div></div>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Track">${['all',...ORDER].map(t=>`<button type="button" data-ft="${t}" aria-pressed="${state.track===t}">${t!=='all'?`<span class="dot" style="--c:${cv(t)}"></span>`:''}${t==='all'?'All':T[t].n}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Status">${[['all','Any status'],['live','Live'],['fix','Needs fixes'],['planned','On the roadmap']].map(s=>`<button type="button" data-fs="${s[0]}" aria-pressed="${state.status===s[0]}">${s[1]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="View"><button type="button" data-fv="tiles" aria-pressed="${state.view!=='map'}">Tiles</button><button type="button" data-fv="map" aria-pressed="${state.view==='map'}">Route map</button></div>
+    <span class="count" id="count" role="status"></span>
+  </div>
+  <div id="list"></div></div></section>`;
+}
+function renderList(){
+  if(state.view==='map'){
+    $('#list').innerHTML=`<div class="panel"><h2 class="ptitle">Route map<span class="aside">click a stop to open the course</span></h2><div class="mapwrap">${routeMap()}</div>
+      <div class="legend"><span><svg width="16" height="16"><circle cx="8" cy="8" r="5.5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/></svg>Module 1 live</span><span><svg width="16" height="16"><circle cx="8" cy="8" r="5.5" fill="var(--ink)"/></svg>Waiting on your answers</span><span><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="var(--panel)" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="3 2"/></svg>On the roadmap</span><span><svg width="22" height="14"><rect x="1" y="1" width="20" height="12" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>Portfolio project</span></div></div>`;
+    $('#count').textContent=`${ALL} courses`;
+    document.querySelectorAll('.st').forEach(g=>{const go=()=>{if(g.dataset.id){location.hash='course-'+g.dataset.id}else{state.view='tiles';state.track='all';state.status='all';state.q='';state.hl=g.dataset.name;render()}};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+    return;
+  }
+  const q=state.q.trim().toLowerCase(); let n=0, html='';
+  const m=(...xs)=>!q||xs.some(x=>x.toLowerCase().includes(q));
+  ORDER.forEach(t=>{
+    if(state.track!=='all'&&state.track!==t) return;
+    const b=state.status==='planned'?[]:C.filter(c=>c[3]===t&&(state.status==='all'||statusOf(c)===state.status)&&m(c[1],c[2],c[9]));
+    const p=(state.status==='all'||state.status==='planned')?P.filter(x=>x[3]===t&&m(x[1],x[2],x[4])):[];
+    if(!b.length&&!p.length) return; n+=b.length+p.length;
+    html+=`<section class="tgroup" style="--c:${cv(t)}"><h2><span class="sw"></span>${T[t].n}<small>${C.filter(c=>c[3]===t).length} live · ${P.filter(x=>x[3]===t).length} new</small></h2><p>${T[t].ex}</p><div class="tiles">`;
+    b.forEach(c=>{const pct=c[5]?Math.max(4,c[4]/c[5]*100):10;
+      const prog=c[10]||(c[0]==='pm'?'Lesson 1.1':c[0]==='graph-email'?'Session 0':c[0]==='cloud'?`3 of 28 sessions`:`${c[4]} of ${c[5]} ${c[6]}`);
+      const fl=c[7].filter(f=>f!=='bug').map(f=>`<span class="tag ${FL[f][0]}">${FL[f][1]}</span>`).join('')+(c[7].includes('bug')?`<span class="tag red">${FL.bug[1]}</span>`:'');
+      html+=`<a class="tile${state.hl===c[0]?' hl':''}" id="r-${c[0]}" href="#course-${c[0]}"><h3>${esc(c[1])}</h3><p>${esc(c[9])}</p>
+        <div class="ft"><div class="meter"><i style="width:${pct}%"></i></div><div class="meta"><span class="sp">${prog}</span>${fl}</div></div></a>`;});
+    p.forEach(x=>{html+=`<div class="tile planned${x[5]===1?' soon':''}${state.hl===x[0]?' hl':''}" id="r-${x[0]}"><h3>${esc(x[1])}</h3><p>${esc(x[4])}</p>
+        <div class="ft"><div class="meta"><span class="sp">${x[5]===1?'Wave 1 · being built':'Wave 2'}</span><span class="tag dash">On the roadmap</span></div></div></div>`;});
+    html+=`</div></section>`;
+  });
+  $('#list').innerHTML=html||`<div class="panel empty">Nothing matches “${esc(state.q)}”. <button class="btn ghost sm" type="button" id="clr">Clear filters</button></div>`;
+  $('#count').textContent=`${n} of ${ALL}`;
+  const cl=$('#clr'); if(cl) cl.onclick=()=>{state.track='all';state.status='all';state.q='';$('#q-top').value='';render()};
+  bindCourseLinks();
+  if(state.hl){const el=document.getElementById('r-'+state.hl);if(el)el.scrollIntoView({block:'center'})}
+}
+
+/* ================= COURSE ================= */
+const DE_MODS=[
+ ['Foundations: life of one event','Collector, Kafka, bronze, silver, gold, checks, BI. Failures: retry appends twice, renamed field, late events.'],
+ ['Ingestion','Incremental loads, watermarks, CDC, APIs and files'],
+ ['Storage and formats','Parquet, partitioning, Delta and Iceberg, the lakehouse'],
+ ['Modelling','Grain, star schemas, SCD2, medallion layers'],
+ ['Transformation','SQL, dbt and Spark, and when to use which'],
+ ['Orchestration','DAGs, retries, backfills, idempotency'],
+ ['Streaming','Event time, windows, late data'],
+ ['Quality and observability','Checks, freshness, lineage, alerting'],
+ ['Governance, security, cost','Access, PII, and what each pipeline costs'],
+ ['Case studies and interview','Two full designs and the questions they get'],
+];
+function course(){
+  const c=C.find(x=>x[0]===state.course)||C[0], t=c[3], isDE=c[0]==='de', url=c[11]||U[c[0]];
+  const unit=c[6]||'modules', Unit=unit==='sessions'?'Session':unit==='lessons'?'Lesson':'Module';
+  const total=c[5]||10, done=Math.floor(c[4])||0;
+  const mods=isDE?DE_MODS:Array.from({length:Math.min(total,12)},(_,i)=>[`${Unit} ${i+1}`,i===0?c[9]:'Opens when you say “next” in the course thread']);
+  const projects={de:['Data-quality tool','DataFlow Studio','Streaming platform'],'data-modelling':['DataFlow Studio','Data-quality tool'],db:['DataFlow Studio'],api:['DataFlow Studio','GenAI assistant'],'system-design':['DataFlow Studio'],appsec:['DataFlow Studio'],devops:['DataFlow Studio','Streaming platform'],cloud:['DataFlow Studio','Streaming platform'],python:['DataFlow Studio'],pyspark:['DataFlow Studio'],uiux:['DataFlow Studio'],aif:['GenAI assistant'],ai:['GenAI assistant'],dsml:['GenAI assistant'],dg:['Data-quality tool'],sql:['DataFlow Studio','Data-quality tool'],dbt:['DataFlow Studio','Data-quality tool'],kafka:['Streaming platform'],kubernetes:['Streaming platform'],'product-analytics':['Streaming platform'],genai:['GenAI assistant'],llmops:['GenAI assistant'],'power-bi':['Data-quality tool']}[c[0]]||[];
+  const vids=VID.filter(v=>v[2]===c[0]);
+  const open=url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open ${Unit} 1 ${icoArrow}</a>`:`<span class="tag dash">Link coming</span>`;
+  return `<section class="view"><div class="wrap">
+  <div class="chead" style="--c:${cv(t)}">
+    <div><div class="crumb"><a href="#catalogue" data-track="${t}">${T[t].n}</a> / ${esc(c[1])}</div>
+      <h1>${esc(c[1])}</h1><p>${esc(c[9])}.</p>
+      <div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap;align-items:center">${open}<a class="btn ghost" href="#catalogue">All courses</a></div></div>
+    <div><div class="cstats"><div><b>${c[0]==='pm'?'1.1':done}</b><span>${unit} built</span></div><div><b>${c[5]||'?'}</b><span>${unit} planned</span></div><div><b>${c[7].length}</b><span>open ${c[7].length===1?'issue':'issues'}</span></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:14px">${c[7].length?c[7].map(f=>FL[f]?`<span class="tag ${FL[f][0]}">${FL[f][1]}</span>`:'').join(''):'<span class="tag grn">Meets the standard</span>'}</div></div>
+  </div>
+  <div class="grid">
+    <section class="panel s7" style="--c:${cv(t)}"><h2 class="ptitle">Roadmap<span class="aside">${done} of ${total} ${unit}</span></h2>
+      <ol class="mods">${mods.map((m,i)=>`<li class="${i<Math.max(done,c[4]>0?1:0)?'done':''}"><span class="no">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(m[0])}</h3><p>${esc(m[1])}</p></div>${i<Math.max(done,c[4]>0?1:0)?(url?`<a class="tag grn" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">open ↗</a>`:'<span class="tag grn">live</span>'):'<span class="tag dash">next</span>'}</li>`).join('')}${!isDE&&total>12?`<li><span class="no">…</span><div><p>${total-12} more ${unit}</p></div><span></span></li>`:''}</ol>
+    </section>
+    <div class="s5" style="display:grid;gap:12px;align-content:start">
+      <section class="panel" style="--c:var(--r-next)"><h2 class="ptitle">Waiting on you</h2><p style="margin:0 0 8px;font-size:15px;color:var(--ink)">${esc(c[8]||'Nothing right now')}</p><p style="margin:0;font-size:13.5px;color:var(--muted)">Send it in the course’s own thread and the next ${unit==='sessions'?'session':'module'} opens with recall questions.</p></section>
+      ${isDE?`<section class="panel inmod" style="--c:${cv(t)}"><h2 class="ptitle">In Module 1</h2><dl>
+        <dt>Scene</dt><dd><div class="flow"><span>collector</span><i>→</i><span>Kafka</span><i>→</i><span>bronze</span><i>→</i><span>silver</span><i>→</i><span>gold</span><i>→</i><span>14 checks</span><i>→</i><span>BI</span></div></dd>
+        <dt>What breaks</dt><dd>Retry appends twice · upstream field renamed · late events missed</dd>
+        <dt>Lab</dt><dd>DuckDB mini lakehouse: append versus idempotent replace, checks, backfill</dd>
+        <dt>Mini-project</dt><dd>Draw your own work report as a pipeline</dd></dl></section>`:''}
+      ${vids.length?`<section class="panel" style="--c:var(--r-cheat)"><h2 class="ptitle">Your reference videos<span class="aside">YouTube</span></h2><ul class="vids">${vids.map(v=>`<li><a href="${yt(v[0])}" target="_blank" rel="noopener">${esc(v[1])} ↗</a><span>From your Learn 2026 playlist</span></li>`).join('')}</ul></section>`:''}
+      <section class="panel" style="--c:var(--r-proj)"><h2 class="ptitle">Feeds into</h2>${projects.length?`<div class="req">${projects.map(p=>`<a class="tag" href="#portfolio">${p}</a>`).join('')}</div>`:'<p style="margin:0;color:var(--muted);font-size:14px">Not a prerequisite for a portfolio project.</p>'}</section>
+    </div>
+  </div></div></section>`;
+}
+
+/* ================= ROADMAP ================= */
+function chip(id){const c=C.find(x=>x[0]===id); if(c) return `<a class="tag trk" href="#course-${c[0]}" style="--c:${cv(c[3])};text-decoration:none">${esc(c[2])}</a>`;
+  const p=P0.find(x=>x[0]===id); return `<span class="tag dash">${esc(p?p[2]:id)}</span>`;}
+// Stage A, as agreed on 20 Nov. Status comes from the registry ("fixes" collection, doc ids A1..A8).
+const FIXES=[
+ ['A1','Bring System Design up to the standard','Quiz, teach-back, lab, compare view and summary, using your System Design and AI system design videos.',['system-design'],'1 course'],
+ ['A2','Unfreeze the Play button in 12 courses','The stop step never releases the player, so Play stops answering after one run. Data Strategy already has the fix.',['ai','aif','cloud','darch','data-modelling','db','de','devops','fabric','graph-email','pm','system-design'],'12 courses'],
+ ['A3','Build Cloud sessions 1.2 to 1.6','Networking through to the Part 1 wrap, then line Part 2 (Azure) and Part 3 (AWS) up against them.',['cloud'],'5 sessions'],
+ ['A4','Upgrade Product, Graph mail and APIs','Quiz and more interview questions for Product. Quiz and progress note for APIs, plus your two API videos. Graph mail folds into APIs.',['pm','graph-email','api'],'3 courses'],
+ ['A5','Fill every gap the audit found','Course by course. Courses already at the standard stay as they are. Lab clean-up for Fabric, AI Engineering and DevOps.',['fabric','ai','devops'],'all 28'],
+ ['A6','Fix the overlaps and roadmap gaps','One course owns each shared topic; the others link to it (table below).',[],'11 topics'],
+ ['A7','Give every course a complete Module 1','The same six steps everywhere: scene, predict, break, lab, quiz, teach-back.',[],'all 28'],
+ ['A8','Add your agentic AI, RAG and LangGraph videos to AI Engineering','Four videos from your playlist become worked examples in the course.',['ai'],'1 course'],
+];
+const FX={}; // registry status per fix id: {status:'doing'|'done', note}
+function fixTag(id){const f=FX[id]||{};return f.status==='done'?'<span class="tag st-done">done</span>':f.status==='doing'?'<span class="tag st-doing">in progress</span>':'<span class="tag dash">queued</span>'}
+function roadmap(){
+  const w1=P0.filter(p=>p[5]===1), w2=P0.filter(p=>p[5]===2);
+  const doneA=FIXES.filter(f=>(FX[f[0]]||{}).status==='done').length;
+  const liveNew=P0.filter(p=>C.find(c=>c[0]===p[0])).length;
+  const row=(p,i,off)=>{const live=C.find(c=>c[0]===p[0]);return `<li><span class="r">B${i+off}</span>${live?`<a class="t" href="#course-${p[0]}">${esc(p[1])}</a>`:`<span class="t">${esc(p[1])}</span>`}<span class="tag trk" style="--c:${cv(p[3])}">${T[p[3]].n.split(' ')[0]}</span><span class="w">${esc(p[4])}${live?' · <b style="color:var(--green)">Module 1 live</b>':''}</span></li>`};
+  return `<section class="view"><div class="wrap">
+  <div class="pagehead"><div><div class="lbl">Agreed and started 20 November 2026</div><h1>The roadmap, in the order we agreed</h1><p>Fix what exists. Then SQL, Applied Maths, Power BI and Generative AI. Then the other ${w2.length}. The portfolio builds on top.</p></div>
+    <div class="tally" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="n">${doneA}/${FIXES.length}</div><div class="k">fixes done</div></div><div><div class="n">${liveNew}/${P0.length}</div><div class="k">new courses live</div></div><div><div class="n">0/4</div><div class="k">projects started</div></div></div></div>
+  <div class="stages">
+    <div class="panel stage" style="--c:var(--r-next)"><div class="big">Stage A</div><h2>Fix what is built</h2><p>Eight fixes across the 28 original courses.</p></div>
+    <div class="panel stage" style="--c:var(--r-plan)"><div class="big">Stage B</div><h2>Add ${P0.length} courses</h2><p>Four in wave 1, then ${w2.length} in wave 2. Each one arrives with Module 1 built.</p></div>
+    <div class="panel stage" style="--c:var(--r-proj)"><div class="big">Stage C</div><h2>Build 4 projects</h2><p>Each starts once its prerequisite courses are done.</p></div>
+  </div>
+  <div class="grid">
+    <section class="panel s12" style="--c:var(--r-next)"><h2 class="ptitle">Stage A · fixes<span class="aside">${doneA} of ${FIXES.length} done</span></h2>
+      <ol class="fix">${FIXES.map(f=>`<li><div><h3>${f[1]}</h3><p>${f[2]}${(FX[f[0]]||{}).note?` <b style="color:var(--ink)">${esc(FX[f[0]].note)}</b>`:''}</p>${f[3].length?`<div class="chips">${f[3].map(chip).join('')}</div>`:''}</div><span class="right">${fixTag(f[0])}<span class="sz">${f[4]}</span></span></li>`).join('')}</ol>
+    </section>
+  </div>
+  <div class="waves" style="margin-top:12px">
+    <section class="panel" style="--c:var(--r-plan)"><h2 class="ptitle">Stage B · wave 1<span class="aside">first</span></h2>
+      <ol class="newc">${w1.map((p,i)=>row(p,i,1)).join('')}</ol>
+    </section>
+    <section class="panel" style="--c:var(--r-plan)"><h2 class="ptitle">Stage B · wave 2<span class="aside">by group</span></h2>
+      <ol class="newc cols2">${w2.map((p,i)=>row(p,i,5)).join('')}</ol>
+    </section>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <section class="panel s12"><h2 class="ptitle">Who teaches each shared topic<span class="aside">so nothing is taught twice</span></h2>
+      <div style="overflow-x:auto"><table class="own"><thead><tr><th>Topic</th><th>Taught in</th><th>Others link to it</th></tr></thead><tbody>
+      ${[['Star schemas and SCDs','Data Modelling','Data Engineering, Fabric, Snowflake'],['Medallion and ingestion','Data Engineering','Databricks, Fabric, Data Architecture'],['Governance','Data Governance','Data Strategy, Privacy'],['GDPR and DPDP','Data Privacy','Governance, AppSec'],['ML maths','Applied Maths (new)','Data Science and ML, AI Foundations'],['RAG and agents','Generative AI (new)','AI Engineering, AI Foundations'],['Networking','Network Protocols','Cloud 1.2, System Design'],['Infrastructure as code','DevOps Session 6','Cloud 3.10, Kubernetes'],['Streaming','Kafka (new)','Data Engineering, Databricks'],['Email APIs','APIs Session 12','Graph mail folds in'],['Behavioural economics','Behaviour and Mind (new)','Product Analytics, Performance Marketing']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
+      </tbody></table></div>
+    </section>
+  </div></div></section>`;
+}
+
+/* ================= PORTFOLIO ================= */
+const PJ={}; // registry: projects/<id> {url, status, title}
+function projState(id){const s=(PJ[id]||{}).status;return s==='building'?'being built':s==='done'?'shipped':s==='planning'?'being planned':'not started'}
+function projLink(id){const u=(PJ[id]||{}).url;return u&&/^https:\/\//.test(u)?`<a class="btn ghost sm go" href="${esc(u)}" target="_blank" rel="noopener">Open the project ${icoArrow}</a>`:''}
+function readiness(list){const live=list.filter(id=>C.find(c=>c[0]===id)).length;return [live,list.length]}
+function portfolio(){
+  const dfs=['de','data-modelling','db','api','system-design','appsec','devops','cloud','python','pyspark','uiux','sql','dbt'];
+  const [a,b]=readiness(dfs);
+  const others=[
+    ['Project 2','Real-time streaming platform','Play events from a video app reach a live dashboard within seconds. Late and duplicate events are handled, and every hour reconciles with the batch numbers.',['de','cloud','devops','kafka','kubernetes','product-analytics'],'--t-cloud'],
+    ['Project 3','GenAI assistant','Answers questions over your own course notes with RAG. Every answer is traced, scored by evals and costed.',['aif','ai','dsml','genai','llmops','api'],'--t-ai'],
+    ['Project 4','Data-quality tool','Checks freshness, volume and schema on every load and tells the owner before a dashboard breaks.',['de','dg','data-modelling','dbt','sql','power-bi'],'--t-data'],
+  ];
+  return `<section class="view"><div class="wrap">
+  <div class="pagehead"><div><div class="lbl">Portfolio</div><h1>Four projects you can show in an interview</h1><p>Each one starts after its prerequisite courses. The prerequisite lists are a proposal you can change. Dashed chips are courses still being built.</p></div></div>
+  <section class="panel" style="--c:var(--t-eng)">
+    <div class="flag">
+      <div><div class="lbl">Project 1 · flagship · built from scratch · ${projState('dataflow-studio')}</div>
+        <h2>DataFlow Studio</h2>
+        <p>A multi-tenant SaaS ETL tool. Each customer connects sources, builds pipelines and sees run health, and no tenant can see another tenant’s data.</p>
+        <div class="lbl">Do these courses first</div>
+        <div class="req">${dfs.map(chip).join('')}</div>
+        <div class="ready"><span>${a} of ${b} have Module 1 live</span><span class="meter"><i style="width:${a/b*100}%"></i></span></div>${projLink('dataflow-studio')}
+        <ol class="ms">
+          <li><b>Tenant model</b><span>Auth, tenant IDs, a schema per tenant</span></li>
+          <li><b>Connectors and scheduler</b><span>Postgres, REST and files, with retries and run history</span></li>
+          <li><b>Transform and serve</b><span>PySpark jobs into a warehouse, dbt models on top</span></li>
+          <li><b>Run health and cost</b><span>Alerts, lineage and cost per tenant</span></li>
+          <li><b>Ship it</b><span>Docker, CI/CD, deployed on Azure or AWS, with a written architecture review</span></li>
+        </ol>
+      </div>
+      <div class="arch">${arch()}</div>
+    </div>
+  </section>
+  <div class="proj">${others.map((p,i)=>{const [x,y]=readiness(p[3]);const pid=['streaming','genai-assistant','data-quality'][i];return `<section class="panel pj" style="--c:var(${p[4]})"><div class="lbl">${p[0]} · ${projState(pid)}</div><h3>${p[1]}</h3><p>${p[2]}</p><div class="lbl">Do these first</div><div class="req">${p[3].map(chip).join('')}</div><div class="ready"><span>${x} of ${y} live</span><span class="meter"><i style="width:${x/y*100}%"></i></span></div>${projLink(pid)}</section>`}).join('')}</div>
+  </div></section>`;
+}
+function arch(){
+  const box=(x,y,w,t,k,c)=>`<g><rect x="${x}" y="${y}" width="${w}" height="50" rx="3" fill="var(--panel)" stroke="${c||'var(--bord)'}" stroke-width="${c?2:1.2}"/><text class="k" x="${x+11}" y="${y+19}">${k}</text><text x="${x+11}" y="${y+37}">${t}</text></g>`;
+  const ar=(d)=>`<path d="${d}" stroke="var(--muted)" stroke-width="1.4" fill="none" marker-end="url(#ah)"/>`;
+  return `<svg viewBox="0 0 640 340" role="img" aria-label="DataFlow Studio architecture sketch">
+  <defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="var(--muted)"/></marker></defs>
+  <rect x="1" y="1" width="638" height="338" rx="3" fill="var(--page)" stroke="var(--line)"/>
+  ${box(20,30,132,'Tenant A, B, C','Customers')}
+  ${box(20,140,132,'Postgres, REST, files','Sources')}
+  ${box(196,85,140,'Auth + tenant ID','API gateway','var(--t-eng)')}
+  ${box(380,30,120,'Queue + retries','Scheduler')}
+  ${box(380,140,120,'PySpark jobs','Workers','var(--t-data)')}
+  ${box(516,85,110,'Schema / tenant','Warehouse')}
+  ${box(196,232,140,'Runs, alerts, cost','Run health','var(--t-prod)')}
+  ${box(380,232,246,'Docker, CI/CD, Azure or AWS','Deploy')}
+  ${ar('M152 55 L196 100')}${ar('M152 165 L196 120')}${ar('M336 100 L380 60')}${ar('M440 80 L440 140')}${ar('M500 160 L516 128')}${ar('M380 175 L336 240')}
+  <text class="k" x="20" y="320">Sketch · settled in the System Design and DevOps modules</text></svg>`;
+}
+
+/* ================= REGISTRY =================
+   The page works from the data above. A shared store adds what other threads publish later, without a republish:
+   courses/<id>  {url, name, short, track, built, total, unit, line, waiting, progress, flags[]}
+                 <id> is a live id (de, api, ...) to update one, a planned id (sql, genai, ...) to make it live, or a new id with name+track.
+   fixes/<A1..A8> {status:'doing'|'done', note}
+   projects/<dataflow-studio|streaming|genai-assistant|data-quality> {status:'planning'|'building'|'done', url} */
+const P0=P.slice();
+const BASE=C.map(c=>c.slice());
+function applyRegistry(docs){
+  C.length=0; BASE.forEach(c=>C.push(c.slice()));
+  docs.forEach(d=>{
+    const v=d.data()||{}, id=d.id, ok=u=>typeof u==='string'&&/^https:\/\/claude\.ai\//.test(u);
+    let c=C.find(x=>x[0]===id);
+    if(!c){
+      const p=P0.find(x=>x[0]===id);
+      const track=p?p[3]:(T[v.track]?v.track:null);
+      if(!ok(v.url)||!track) return;
+      c=[id,v.name||(p&&p[1])||id,v.short||(p&&p[2])||v.name||id,track,1,10,'modules',[],'Module 1 quiz and teach-back',(p&&p[4])||v.line||''];
+      C.push(c);
+    }
+    if(ok(v.url)) c[11]=v.url;
+    if(typeof v.name==='string') c[1]=v.name;
+    if(typeof v.short==='string') c[2]=v.short;
+    if(typeof v.built==='number') c[4]=v.built;
+    if(typeof v.total==='number') c[5]=v.total;
+    if(typeof v.unit==='string') c[6]=v.unit;
+    if(Array.isArray(v.flags)) c[7]=v.flags.filter(f=>FL[f]);
+    if(typeof v.waiting==='string') c[8]=v.waiting;
+    if(typeof v.line==='string') c[9]=v.line;
+    if(typeof v.progress==='string') c[10]=v.progress;
+  });
+  const live=new Set(C.map(c=>c[0]));
+  P.length=0; P0.forEach(p=>{if(!live.has(p[0]))P.push(p)});
+  recount();
+}
+async function loadRegistry(){
+  const sync=$('#sync');
+  try{
+    const db=await window.claude?.use?.('db');
+    if(!db){if(sync)sync.textContent='';return}
+    const t=setTimeout(()=>{if(sync)sync.textContent='offline copy'},10000);
+    db.collection('courses').onSnapshot(snap=>{clearTimeout(t);applyRegistry(snap.docs);if(sync)sync.textContent=`${LIVE} live`;softRender()},()=>{clearTimeout(t);if(sync)sync.textContent='offline copy'});
+    db.collection('fixes').onSnapshot(snap=>{Object.keys(FX).forEach(k=>delete FX[k]);snap.docs.forEach(d=>FX[d.id]=d.data()||{});softRender()},()=>{});
+    db.collection('projects').onSnapshot(snap=>{Object.keys(PJ).forEach(k=>delete PJ[k]);snap.docs.forEach(d=>PJ[d.id]=d.data()||{});softRender()},()=>{});
+  }catch(e){if(sync)sync.textContent='offline copy'}
+}
+// re-render after registry data arrives, keeping scroll and the hero scene running
+let srT=null;
+function softRender(){clearTimeout(srT);srT=setTimeout(()=>{const y=window.scrollY;const f=document.activeElement&&document.activeElement.id;render(true);window.scrollTo(0,y);if(f&&f!=='q-top'){const el=document.getElementById(f);if(el)el.focus()}},60)}
+
+/* ================= ROUTER ================= */
+const R={welcome,today,catalogue,course,roadmap,portfolio};
+const TITLES={welcome:'Explorer Atlas',today:'Today · Explorer Atlas',catalogue:'Catalogue · Explorer Atlas',course:'Course · Explorer Atlas',roadmap:'Roadmap · Explorer Atlas',portfolio:'Portfolio · Explorer Atlas'};
+function route(){let h=(location.hash||'#welcome').slice(1);if(h==='home')h='welcome';
+  if(h.startsWith('course-')){const id=h.slice(7);if(C.find(c=>c[0]===id)){state.course=id;return 'course'}if(P0.find(p=>p[0]===id)){state.hl=id;state.view='tiles';state.track='all';state.status='all';return 'catalogue'}return 'catalogue'}
+  if(h==='course') return 'course';
+  return R[h]?h:'welcome'}
+function bindCourseLinks(){
+  document.querySelectorAll('a[data-track]').forEach(a=>a.addEventListener('click',()=>{state.track=a.dataset.track;state.status='all';state.hl=null;if(route()==='catalogue')render()}));
+}
+function render(soft){
+  const r=route(); clearInterval(sc.timer);
+  if(r==='course'){const c=C.find(x=>x[0]===state.course);if(c)TITLES.course=c[1]+' · Explorer Atlas'}
+  $('#app').innerHTML=R[r]();
+  document.querySelectorAll('nav.tabs a').forEach(a=>{const on=a.dataset.r===r||(r==='course'&&a.dataset.r==='catalogue');if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.title=TITLES[r];
+  bindCourseLinks();
+  if(r==='welcome') scStart();
+  if(r==='catalogue'){
+    renderList();
+    document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{state.track=b.dataset.ft;state.hl=null;state.view='tiles';render()});
+    document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{state.status=b.dataset.fs;state.hl=null;state.view='tiles';render()});
+    document.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{state.view=b.dataset.fv;state.hl=null;render()});
+  }
+  if(!soft&&!(r==='catalogue'&&state.hl)) window.scrollTo(0,0);
+}
+const qt=$('#q-top');
+qt.addEventListener('input',e=>{state.q=e.target.value;state.hl=null;state.view='tiles';if(route()!=='catalogue'){state.track='all';state.status='all';location.hash='catalogue'}else renderList()});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();qt.focus()}});
+function setPal(v){const root=document.documentElement;if(v==='teal')root.removeAttribute('data-palette');else root.setAttribute('data-palette',v);
+  document.querySelectorAll('[data-pal]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pal===v));try{localStorage.setItem('atlas-palette',v)}catch(e){}}
+document.querySelectorAll('[data-pal]').forEach(b=>b.onclick=()=>setPal(b.dataset.pal));
+let pal0='teal';try{pal0=localStorage.getItem('atlas-palette')||'teal'}catch(e){}
+setPal(['teal','powder'].includes(pal0)?pal0:'teal');
+window.addEventListener('hashchange',()=>render());
+render();
+loadRegistry();
+</script>

@@ -1,0 +1,9 @@
+order_id,order_date,city,amount,currency,status
+1001,2026-11-25,Kolkata,1200.00,INR,delivered
+1002,2026-11-25,Kolkata,35.00,INR,delivered
+1003,2026-11-25,Bengaluru,18.50,USD,delivered
+1004,2026-11-25,Kolkata,860.00,INR,cancelled
+1005,2026-11-25,Bengaluru,2400.00,INR,delivered
+1006,2026-11-25,Pune,40.00,INR,delivered
+1007,2026-11-25,Pune,1500.00,INR,delivered
+1008,2026-11-25,Kolkata,12.00,USD,delivered

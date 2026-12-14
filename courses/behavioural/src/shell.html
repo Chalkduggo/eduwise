@@ -1,0 +1,101 @@
+<div class="app" id="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="slab"><path d="M0,-20 L30,-5 L0,10 L-30,-5 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-30,-5 L0,10 L0,18 L-30,3 Z M30,-5 L0,10 L0,18 L30,3 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></g>
+    <symbol id="sym-fleet" viewBox="-40 -44 80 80" overflow="visible"><use href="#slab" y="16"/><use href="#slab" y="2"/><use href="#slab" y="-12"/><circle cx="-18" cy="-6" r="1.6" fill="currentColor"/><circle cx="-18" cy="8" r="1.6" fill="currentColor"/><circle cx="-18" cy="22" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="sym-gateway" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="4"/><path d="M-12,-12 L8,-2 M4,-6 L8,-2 L3,-1 M12,-6 L-8,4 M-4,0 L-8,4 L-3,5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-cylinder" viewBox="-40 -40 80 80" overflow="visible"><path d="M-26,-16 L-26,18 A26,9 0 0 0 26,18 L26,-16" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><path d="M-26,1 A26,9 0 0 0 26,1" fill="none" stroke="currentColor" stroke-width="1.2"/><ellipse cx="0" cy="-16" rx="26" ry="9" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-chip" viewBox="-40 -40 80 80" overflow="visible"><path d="M-24,-2 L-34,-7 M-12,4 L-22,-1 M24,-2 L34,-7 M12,4 L22,-1 M-12,-14 L-22,-19 M12,-14 L22,-19" stroke="currentColor" stroke-width="1.5"/><path d="M0,-18 L24,-6 L0,6 L-24,-6 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><path d="M-24,-6 L0,6 L0,12 L-24,0 Z M24,-6 L0,6 L0,12 L24,0 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><path d="M0,-11 L10,-6 L0,-1 L-10,-6 Z" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-cloud" viewBox="-40 -40 80 80" overflow="visible"><path d="M-24,14 C-36,14 -36,-2 -24,-2 C-24,-16 -6,-20 0,-10 C6,-22 26,-18 24,-4 C36,-4 36,14 24,14 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-laptop" viewBox="-40 -40 80 80" overflow="visible"><path d="M-26,-26 L6,-10 L6,14 L-26,-2 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-20,-18 L0,-8 M-20,-12 L-6,-5 M-20,-6 L-2,3" stroke="currentColor" stroke-width="1.2"/><path d="M6,14 L-26,-2 L-6,-12 L26,4 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-tray" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="4"/><path d="M-14,-6 L-4,-1 M-6,-10 L4,-5 M2,-14 L12,-9" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="sym-person" viewBox="-40 -40 80 80" overflow="visible"><ellipse cx="0" cy="16" rx="24" ry="10" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-group" viewBox="-40 -40 80 80" overflow="visible"><ellipse cx="0" cy="18" rx="32" ry="10" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><g transform="translate(-14,2) scale(.75)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></g><g transform="translate(14,2) scale(.75)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></g><g transform="translate(0,8) scale(.8)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--fill)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--fill)" stroke="currentColor" stroke-width="2"/></g></symbol>
+    <symbol id="sym-doc" viewBox="-40 -40 80 80" overflow="visible"><path d="M-22,-8 L4,-22 L26,-10 L0,4 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-22,-8 L0,4 L0,12 L-22,0 Z M26,-10 L0,4 L0,12 L26,-2 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-10,-9 L6,-17 M-5,-6 L13,-15 M0,-3 L14,-10" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-scale" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="10"/><path d="M0,0 L0,-26 M-22,-20 L22,-20" stroke="currentColor" stroke-width="1.5"/><path d="M-22,-20 L-30,-6 L-14,-6 Z M22,-20 L14,-8 L30,-8 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-chart" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="10"/><path d="M-16,4 L-16,-8 L-10,-5 L-10,7 Z M-4,10 L-4,-12 L2,-9 L2,13 Z M8,16 L8,-22 L14,-19 L14,19 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-rocket" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="12"/><path d="M0,-30 C10,-20 10,-4 6,4 L-6,4 C-10,-4 -10,-20 0,-30 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="-14" r="3.5" fill="var(--fill)" stroke="currentColor" stroke-width="1.3"/><path d="M-6,0 L-13,8 L-6,6 M6,0 L13,8 L6,6" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="sym-lens" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="12"/><circle cx="-3" cy="-12" r="11" fill="var(--panel)" stroke="currentColor" stroke-width="1.6"/><path d="M5,-4 L15,6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="sym-phone" viewBox="-40 -40 80 80" overflow="visible"><path d="M-14,-30 L10,-18 L10,22 L-14,10 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10,-18 L16,-21 L16,19 L10,22 Z M-14,-30 L-8,-33 L16,-21 L10,-18 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-8,-18 L4,-12 L4,4 L-8,-2 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/><path d="M-6,-13 L2,-3" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-lake" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="14"/><use href="#slab" y="0"/><path d="M0,-34 L30,-19 L0,-4 L-30,-19 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-16,-20 Q-8,-25 0,-20 T16,-20 M-10,-14 Q-2,-19 6,-14" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  </defs>
+</svg>
+
+<header class="hdr">
+  <div class="logo">
+    <svg width="36" height="36" viewBox="-40 -46 80 86" aria-hidden="true" style="color:var(--primary)"><use href="#sym-cylinder"/></svg>
+    <div><b>BEHAVIOURAL INTERVIEW <i>EXPLORER</i></b><small>How a story becomes evidence on an interviewer's scorecard</small></div>
+  </div>
+  <div class="seg hide-sm" id="layers" role="group" aria-label="Highlight layer"></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search steps, terms…" aria-label="Search steps and terms" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div class="results" id="results" hidden></div>
+  </div>
+  <span class="sp"></span>
+  <div class="by"><span>Designed by</span><b>Suman Mondal</b></div>
+  <span class="hprog" id="hProg"></span>
+  <div class="hbtns">
+    <button id="tL" class="hide-sm" aria-pressed="true" title="Toggle catalog">CAT</button>
+    <button id="tR" class="hide-sm" aria-pressed="true" title="Toggle overview">OVR</button>
+    <button id="tB" class="hide-sm" aria-pressed="true" title="Toggle flow table">FLOW</button>
+    <button id="teachBtn">TEACH</button>
+    <button id="theme" title="Switch light or dark" aria-label="Switch light or dark">◐</button>
+  </div>
+</header>
+
+<div class="main" id="main">
+  <aside class="pane cat" id="pCat">
+    <div class="ptitle">Modules <span class="sp"></span><span class="muted" id="catCount"></span></div>
+    <div class="tabs" id="catTabs"></div>
+    <div class="scroll" id="catList"></div>
+    <div class="prog"><span class="up">Progress</span> <span id="progTxt"></span><div class="bar"><i id="progBar"></i></div></div>
+  </aside>
+
+  <section class="pane scene show" id="pScene">
+    <div class="stool">
+      <div class="seg" role="group" aria-label="View"><button id="vArch" aria-pressed="true">Architecture</button><button id="vSeq" aria-pressed="false">Sequence</button></div>
+      <label>What breaks <select id="fail"></select></label>
+      <label>Load <input id="load" type="range" min="0" max="100" value="50" aria-label="Use cases in flight at once"><span id="loadTxt" style="min-width:86px"></span></label>
+    </div>
+    <div class="stage" id="stage"><svg id="svg" viewBox="0 0 880 545" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Architecture scene"></svg></div>
+    <div class="cap" aria-live="polite">
+      <div class="row"><span class="up muted" id="capStep">Ready</span><div class="seg depth" id="depth" role="group" aria-label="Depth"></div></div>
+      <div id="capTxt"></div>
+      <div class="why" id="capWhy"></div>
+      <div class="fix" id="capFix" hidden></div>
+    </div>
+    <div class="dec" id="dec" hidden></div>
+    <div class="ov" id="ov" hidden></div>
+  </section>
+
+  <aside class="pane over" id="pOver">
+    <div class="ptitle">Overview <span class="sp"></span><span class="badge act">Active</span></div>
+    <div class="scroll"><div class="ovp" id="ovBody"></div></div>
+  </aside>
+
+  <section class="pane flow" id="pFlow">
+    <div class="ptitle">Flow <span class="muted" id="flowMeta" style="text-transform:none;letter-spacing:0"></span><span class="sp"></span>
+      <div class="ctrls">
+        <div class="seg" id="speed" role="group" aria-label="Speed"></div>
+        <button id="bBack" aria-label="Back one step">◀ BACK</button>
+        <button id="bPlay" class="play">▶ PLAY</button>
+        <button id="bStep">STEP ▶</button>
+        <button id="bReset">RESET</button>
+      </div>
+    </div>
+    <div class="scroll"><table class="ftab"><thead><tr><th>No.</th><th>When</th><th>From</th><th>To</th><th>Type</th><th>Info</th><th>Duration</th></tr></thead><tbody id="ftBody"></tbody></table></div>
+  </section>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-p="pCat">Modules</button><button data-p="pScene" class="on">Scene</button><button data-p="pOver">Overview</button><button data-p="pFlow">Flow</button>
+</nav>
+
+<aside class="teach" id="teach" aria-label="Teach panel">
+  <div class="ptitle">Teach · <span id="tMod"></span><span class="sp"></span><button id="tClose" aria-label="Close teach panel">✕</button></div>
+  <div class="tabs" id="tTabs"></div>
+  <div class="tbody" id="tBody"></div>
+</aside>
+<div class="tip" id="tip" hidden></div>
+</div>

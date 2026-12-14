@@ -1,0 +1,2226 @@
+<title>System Design Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: fixed app shell of spaced panels. Header / [catalog | scene over flow | overview]. IBM Plex, teal accent. */
+:root{
+  --page:#f2f4f7; --panel:#ffffff; --grid:#e3e8ee; --ink:#17222d; --primary:#0a7e92; --onpri:#ffffff; --muted:#64717e;
+  --text:#17222d; --sel:#e5f3f6; --red:#d4403a; --green:#1b8a4b; --green-bg:#e3f3ea; --fill:#e8edf2; --hover:#eef3f7;
+  --line:#d8dfe6; --bord:#c2ccd6; --fail-bg:#fbe9e8;
+  --c-req:#0a8fa8; --c-hit:#1b8a4b; --c-write:#d98200; --c-resp:#6a5acd; --c-fail:#d4403a;
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --cond:'IBM Plex Sans Condensed','IBM Plex Sans','Arial Narrow','Segoe UI',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --ease:cubic-bezier(0.23,1,0.32,1);
+}
+
+
+html,body{height:100%;overflow:hidden}
+body{background:var(--page);color:var(--text);font:13px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel);border:1px solid var(--ink);border-radius:2px;padding:4px 10px;letter-spacing:.04em}
+button:hover{background:var(--hover)}
+button:active{transform:scale(.97)}
+button[aria-pressed="true"],button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.up{text-transform:uppercase;letter-spacing:.09em;font-size:11px}
+.muted{color:var(--muted)}
+.app{height:100%;display:grid;grid-template-rows:48px 1fr;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+/* header */
+.hdr{display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--ink);background:var(--panel);min-width:0}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.logo b{font-size:14px;letter-spacing:.18em}
+.logo b i{font-style:normal;color:var(--primary)}
+.logo small{display:block;font-size:10px;color:var(--muted);letter-spacing:.06em}
+.seg{display:flex;border:1px solid var(--ink);border-radius:2px}
+.seg button{border:0;border-right:1px solid var(--ink);border-radius:0;padding:3px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.seg button:last-child{border-right:0}
+.search{position:relative;flex:1;max-width:300px;min-width:120px}
+.search input{width:100%;border:1px solid var(--ink);background:var(--page);padding:4px 46px 4px 8px;border-radius:2px;font-size:12px}
+.search kbd{position:absolute;right:6px;top:5px;font-size:10px;color:var(--muted)}
+.results{position:absolute;top:30px;left:0;right:0;background:var(--panel);border:1px solid var(--ink);z-index:40;max-height:320px;overflow:auto}
+.results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--grid);border-radius:0;padding:6px 8px;letter-spacing:0}
+.hdr .sp{flex:1}
+.hbtns{display:flex;gap:6px}
+.hbtns button{font-size:11px;padding:3px 8px}
+/* main grid */
+.main{display:grid;grid-template-columns:270px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr) 250px;min-height:0}
+.main.noL{grid-template-columns:0 minmax(0,1fr) 330px}
+.main.noR{grid-template-columns:270px minmax(0,1fr) 0}
+.main.noL.noR{grid-template-columns:0 minmax(0,1fr) 0}
+.main.noB{grid-template-rows:minmax(0,1fr) 0}
+.pane{background:var(--panel);border-right:1px solid var(--ink);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ptitle{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--ink);font-size:11px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+.ptitle .sp{flex:1}
+.cat{grid-row:1/3}
+.scene{grid-column:2;background:var(--page);position:relative}
+.over{grid-column:3;border-right:0;border-left:0}
+.flow{grid-column:2/4;border-top:1px solid var(--ink);border-right:0}
+.scroll{overflow:auto;min-height:0;flex:1}
+/* catalog */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;border-bottom:1px solid var(--grid)}
+.tabs button{font-size:10px;padding:2px 6px;text-transform:uppercase;letter-spacing:.06em}
+.mod{border-bottom:1px solid var(--grid)}
+.modh{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;padding:8px 10px;background:none;letter-spacing:0}
+.mod.cur .modh{background:var(--sel);border-left-color:var(--red)}
+.modh .no{color:var(--muted);width:22px;flex-shrink:0}
+.modh .t{flex:1;min-width:0}
+.modh .t b{display:block;font-weight:600}
+.modh .t span{font-size:11px;color:var(--muted)}
+.tick{width:14px;height:14px;border:1px solid var(--ink);border-radius:50%;flex-shrink:0;margin-top:2px;display:grid;place-items:center;font-size:9px}
+.tick.done{background:var(--green);border-color:var(--green);color:#fff}
+.badge{font-size:9px;letter-spacing:.08em;padding:1px 5px;border:1px solid var(--muted);color:var(--muted);border-radius:2px;text-transform:uppercase;white-space:nowrap}
+.badge.act{color:var(--green);background:var(--green-bg);border-color:var(--green)}
+.stepl{list-style:none;margin:0;padding:0 0 8px 0}
+.stepl button{display:flex;gap:8px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:4px 10px 4px 34px;letter-spacing:0;font-size:11px}
+.stepl button.on{color:var(--primary);background:var(--hover);font-weight:600}
+.stepl em{font-style:normal;color:var(--muted);width:18px;flex-shrink:0}
+.prog{padding:8px 12px;border-top:1px solid var(--ink);font-size:11px}
+.bar{height:4px;background:var(--grid);margin-top:4px}
+.bar i{display:block;height:100%;background:var(--primary)}
+/* scene */
+.stool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--ink);background:var(--panel)}
+.stool label{display:flex;gap:6px;align-items:center;font-size:11px}
+.stool select{border:1px solid var(--ink);background:var(--panel);border-radius:2px;padding:2px 4px;font-size:11px}
+.stool input[type=range]{width:110px;accent-color:var(--primary)}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.stage svg{width:100%;height:100%;display:block}
+.lnk{stroke:var(--ink);stroke-width:1.5;fill:none;opacity:.55}
+.lnk.act{stroke-width:3;opacity:1}
+.node use{color:var(--ink)}
+.node text{fill:var(--text);font:12px var(--mono)}
+.node text.s{fill:var(--muted);font-size:10px}
+.node.dim{opacity:.25}
+.node.dead use{color:var(--red)}
+.node .x{stroke:var(--red);stroke-width:3}
+.util rect.b{fill:var(--grid)}
+.util text{font:10px var(--mono);fill:var(--muted)}
+.tok{filter:drop-shadow(0 0 4px currentColor)}
+.cap{border-top:1px solid var(--ink);background:var(--panel);padding:8px 12px;min-height:76px}
+.cap .row{display:flex;gap:10px;align-items:baseline}
+.cap .why{color:var(--muted);margin-top:3px}
+.cap .why b,.cap .fix b{color:var(--text)}
+.cap .fix{margin-top:4px;color:var(--red)}
+.depth{margin-left:auto}
+.ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctrls .play{background:var(--primary);color:#fff;border-color:var(--primary);min-width:64px}
+/* overlays */
+.ov{position:absolute;inset:0;background:color-mix(in srgb,var(--page) 88%,transparent);display:grid;place-items:center;padding:16px;z-index:20;overflow:auto}
+.card{background:var(--panel);border:1px solid var(--ink);max-width:620px;width:100%;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 4px;letter-spacing:.04em}
+.card h3{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin:14px 0 6px;border-bottom:1px solid var(--grid);padding-bottom:4px}
+.card ol,.card ul{margin:0;padding-left:20px}
+.opt{display:block;width:100%;text-align:left;margin:4px 0;letter-spacing:0;padding:6px 10px}
+.opt.ok{border-color:var(--green);background:var(--green-bg)}
+.opt.bad{border-color:var(--red);background:var(--sel)}
+.fb{margin-top:6px;padding:6px 8px;border-left:3px solid var(--primary);background:var(--hover)}
+/* decode */
+.dec{position:absolute;inset:0;background:var(--panel);z-index:15;display:flex;flex-direction:column}
+.dbar{display:flex;height:26px;margin:10px 12px 0;border:1px solid var(--ink)}
+.dbar div{display:flex;align-items:center;justify-content:center;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#fff;overflow:hidden;white-space:nowrap;border-right:1px solid var(--panel)}
+.dbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px;flex:1;min-height:0;overflow:auto}
+.fld{border-bottom:1px solid var(--grid);padding:6px 0}
+.fld .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.fld .v{font-weight:600;overflow-wrap:anywhere}
+.fld .n{color:var(--muted);font-size:12px}
+.eg{font-size:9px;border:1px solid var(--c-write);color:var(--c-write);padding:0 4px;margin-left:6px;border-radius:2px;letter-spacing:.06em}
+.ph{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin:10px 0 2px;display:flex;align-items:center;gap:6px}
+.ph i{width:10px;height:10px;display:inline-block}
+pre{margin:0;background:var(--page);border:1px solid var(--grid);padding:10px;overflow:auto;font-size:12px;white-space:pre}
+.dleg{border-top:1px solid var(--ink);padding:6px 12px;font-size:11px;color:var(--muted)}
+/* overview */
+.ovp{padding:12px;display:flex;flex-direction:column;gap:10px}
+.ovp h2{margin:0;font-size:15px;letter-spacing:.03em}
+.ft{width:100%;border-collapse:collapse}
+.ft th{text-align:left;vertical-align:top;font-weight:400;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.09em;padding:6px 8px 6px 0;width:92px;border-top:1px solid var(--grid)}
+.ft td{padding:6px 0;border-top:1px solid var(--grid);font-size:12px}
+.anal{border-left:3px solid var(--primary);padding:6px 10px;background:var(--hover);font-size:12px}
+/* flow table */
+.ftab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ftab th{position:sticky;top:0;z-index:3;background:var(--panel);text-align:left;font-weight:400;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:5px 8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.ftab td{padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap;font-size:12px}
+.ftab td.info{white-space:normal;min-width:220px}
+.ftab tr{cursor:pointer;box-shadow:inset 3px 0 0 transparent}
+.ftab tr:hover td{background:var(--hover)}
+.ftab tr.cur td{background:var(--sel)}
+.ftab tr.cur{box-shadow:inset 3px 0 0 var(--red)}
+.ftab tr.fut td{color:var(--muted)}
+.ty{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.ty i{width:8px;height:8px;display:inline-block;border-radius:50%}
+.ty i.write{border-radius:0}.ty i.fail{border-radius:0;transform:rotate(45deg)}.ty i.resp{border-radius:1px}
+.tip{position:fixed;z-index:60;background:var(--ink);color:var(--panel);padding:4px 8px;font-size:11px;max-width:300px;pointer-events:none}
+/* teach drawer */
+.teach{position:fixed;top:48px;right:0;bottom:0;width:min(620px,100%);background:var(--panel);border-left:1px solid var(--ink);z-index:50;display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
+.teach.open{transform:none;visibility:visible;transition:transform .3s var(--ease)}
+.teach .tabs{border-bottom:1px solid var(--ink)}
+.tbody{padding:14px;overflow:auto;flex:1}
+.tbody h3{font-size:11px;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--grid);padding-bottom:4px;margin:16px 0 8px}
+.ex{border:1px solid var(--grid);padding:10px;margin-bottom:10px}
+.ex .lv{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--primary)}
+.ex textarea,.tb textarea{width:100%;min-height:54px;margin:6px 0;border:1px solid var(--grid);background:var(--page);padding:6px;font:12px var(--mono);color:var(--text)}
+.reveal{margin-top:6px;padding:6px 8px;background:var(--hover);border-left:3px solid var(--primary)}
+.fc{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.fc button{min-height:84px;text-align:left;letter-spacing:0;font-size:12px;padding:8px}
+.fc button.flip{background:var(--fill)}
+.gl dt{font-weight:600;margin-top:8px}
+.gl dd{margin:0 0 4px;color:var(--muted)}
+.chk label{display:flex;gap:8px;padding:4px 0;align-items:flex-start}
+.tabbar{display:none}
+.hide-sm{}
+/* ===== skin: spaced panels, IBM Plex type, teal accent ===== */
+body{font:14px/1.5 var(--sans)}
+button{border-color:var(--bord)}
+button[aria-pressed="true"],button.on{color:var(--onpri);border-color:var(--primary)}
+.up,.ptitle,.tabs button,.seg button,.badge,.ftab th,.ft th,.stool label,.ctrls button,.tabbar button,.hbtns button,.ph,.dleg,.prog,.eg{font-family:var(--cond)}
+.app{grid-template-rows:58px 1fr}
+.hdr{border-bottom:1px solid var(--line);padding:0 18px;gap:16px}
+.logo b{font:600 21px/1 var(--cond);letter-spacing:.07em}
+.logo small{font:500 10px var(--cond);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.seg{border-color:var(--bord);border-radius:2px}.seg button{border-color:var(--line);color:var(--muted)}
+.seg button[aria-pressed="true"]{color:var(--onpri)}
+.search input{border-color:var(--bord);background:var(--panel);height:30px;font-family:var(--sans);font-size:13px}
+.by{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;padding-left:14px;border-left:1px solid var(--line)}
+.by span{font:600 9px var(--cond);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}.by b{font:600 13px var(--sans)}
+.hprog{font:500 10px var(--cond);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+#teachBtn{background:var(--primary);color:var(--onpri);border-color:var(--primary);font-weight:700}
+.main{gap:10px;padding:10px 18px 14px;grid-template-columns:300px minmax(0,1fr) clamp(300px,26vw,400px);grid-template-rows:minmax(0,1fr) clamp(160px,28vh,250px);background:var(--page)}
+.main.noL{grid-template-columns:0 minmax(0,1fr) clamp(300px,26vw,400px)}
+.main.noR{grid-template-columns:300px minmax(0,1fr) 0}
+.main.noL.noR{grid-template-columns:0 minmax(0,1fr) 0}
+.main.noL .cat,.main.noR .over,.main.noB .flow{display:none}
+.main.noB{grid-template-rows:minmax(0,1fr) 0}
+.pane{border:1px solid var(--line);border-top:2px solid var(--primary)}
+.cat{grid-column:1;grid-row:1/3}
+.scene{grid-column:2;grid-row:1;background:var(--panel)}
+.over{grid-column:3;grid-row:1/3;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.flow{grid-column:2;grid-row:2;border-top:2px solid var(--primary);border-right:1px solid var(--line)}
+.ptitle{font:600 15px var(--cond);letter-spacing:.1em;border-bottom:1px solid var(--line);padding:11px 14px 9px}
+.ptitle::before{content:"";width:8px;height:8px;background:var(--primary);flex-shrink:0}
+.flow .ptitle{flex-wrap:wrap;row-gap:6px}
+.tabs{border-bottom:1px solid var(--line);padding:8px 12px}
+.tabs button{border-color:var(--line);color:var(--muted);font-size:10px}
+.tabs button[aria-pressed="true"]{color:var(--onpri)}
+.mod{border-bottom:0;margin:6px 10px;border:1px solid transparent}
+.mod.cur{background:var(--sel);border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.mod.cur .modh{background:none;border-left-color:transparent}
+.modh .t b{font:600 14px var(--cond);letter-spacing:.05em;text-transform:uppercase}
+.modh .t span{font-size:12px}
+.tick{border:1.5px solid var(--bord);width:12px;height:12px}
+.stepl{padding:0 6px 10px 6px}
+.stepl button{padding:5px 8px 5px 24px;font-size:12px;align-items:flex-start;gap:10px}
+.stepl em{width:18px;height:18px;border-radius:50%;background:var(--bord);color:var(--panel);font:600 10px var(--cond);display:grid;place-items:center;margin-top:1px}
+.stepl button.on{background:none;color:var(--text)}.stepl button.on em{background:var(--primary);color:var(--onpri)}
+.stepl button.on span{font-weight:600}
+.prog{border-top:1px solid var(--line)}
+.bar{background:var(--line)}
+.stool{border-bottom:1px solid var(--line);font-family:var(--cond)}
+.stool label{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.stool select{border-color:var(--bord)}
+.stool #loadTxt{color:var(--text);font-family:var(--mono);text-transform:none;letter-spacing:0}
+.stage{background-color:var(--panel);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+.lnk{stroke-dasharray:3 5;opacity:.5}
+.lnk.act{stroke-dasharray:7 6;animation:dash .7s linear infinite;opacity:1}
+@keyframes dash{to{stroke-dashoffset:-26}}
+.node text{font:600 13px var(--sans)}
+.node text.s{font:11px var(--mono)}
+.cap{border-top:1px solid var(--line);font-size:13.5px;line-height:1.6;padding:10px 14px}
+.cap .up{font-size:10px}
+.ov{background:color-mix(in srgb,var(--page) 75%,transparent)}
+.card{border-color:var(--ink);font-size:14px}
+.card h2{font:600 20px/1.2 var(--sans);letter-spacing:-.01em}
+.card h3,.tbody h3{font-family:var(--cond);color:var(--muted);border-bottom-color:var(--line)}
+.opt{border-color:var(--bord)}
+.opt.bad{background:var(--fail-bg)}
+.fb,.reveal{background:var(--hover);border-left-color:var(--primary)}
+.dbar{border-color:var(--bord);height:22px}
+.dbar div{font-family:var(--cond);color:#fff}
+.fld{border-bottom-color:var(--line)}
+.fld .k{font-family:var(--cond)}
+.fld .v{font-family:var(--mono);font-size:12.5px}
+.fld .n{font-size:12.5px}
+.eg{border:0;background:var(--fill);color:var(--muted)}
+pre{background:var(--hover);border-color:var(--line);font-family:var(--mono)}
+.dleg{border-top:1px solid var(--line)}
+.ovp h2{font:600 26px/1.15 var(--sans);letter-spacing:-.01em}
+.ovp p{font-size:14px;line-height:1.6}
+.anal{border:1px dashed var(--bord);background:none;padding:8px 10px;font-size:13.5px;line-height:1.6}
+.ft th{border-top-color:var(--line);font-size:10px}
+.ft td{border-top-color:var(--line);font-family:var(--mono);font-size:12px}
+.badge.act{border:0}
+.ftab th{border-bottom:1px solid var(--line);font-size:10px}
+.ftab td{border-bottom-color:var(--line);font-family:var(--mono)}
+.ftab td.info{font-family:var(--sans);font-size:12.5px}
+.ftab tr.cur td{background:var(--hover)}
+.ftab tr.cur{box-shadow:inset 3px 0 0 var(--primary)}
+.ftab tr.fut td{opacity:.55;color:inherit}
+.ty{font-family:var(--cond);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:11px}
+.ctrls .play{color:var(--onpri);font-weight:700}
+.teach{top:58px;border-left:1px solid var(--line);border-top:2px solid var(--primary)}
+.teach .tabs{border-bottom:1px solid var(--line)}
+.ex{border-color:var(--line)}
+.ex textarea,.tb textarea{font-family:var(--sans);font-size:13px;border-color:var(--bord)}
+.fc button{background:var(--hover);border-color:var(--bord);font-family:var(--sans)}
+.fc button.flip{background:var(--green-bg);color:var(--green);font-weight:600}
+.tip{font-family:var(--sans);font-size:12px}
+.credit{margin-top:6px;font-size:11px;color:var(--muted)}
+.search{flex:0 1 250px;min-width:180px}
+.ptitle .muted{font:500 11px var(--cond);letter-spacing:.06em}
+.ctrls button{font:600 11px var(--cond);letter-spacing:.07em;height:28px;padding:0 12px}
+.ctrls .seg button{height:26px;padding:0 9px}
+@media (prefers-reduced-motion:reduce){.lnk.act{animation:none}}
+@media (max-width:820px){
+  .app{grid-template-rows:auto 1fr 52px}
+  .hdr{flex-wrap:wrap;padding:6px 12px;gap:8px}
+  .hide-sm{display:none!important}
+  .search{max-width:none;order:5;flex-basis:100%}
+  .main,.main.noL,.main.noR,.main.noB{display:block;position:relative}
+  .pane{position:absolute;inset:0;border:0;display:none}
+  .pane.show{display:flex}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);background:var(--panel);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tabbar button{border:0;border-right:1px solid var(--grid);border-radius:0;font-size:11px;text-transform:uppercase}
+  .dbody{grid-template-columns:1fr}
+  .teach{top:0}
+  .stool input[type=range]{width:80px}
+  .stage{overflow:auto}
+  .stage svg{min-width:640px;height:100%;min-height:340px}
+  .cap .ctrls{margin-top:8px}
+  .cap{max-height:46%;overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){.teach{transition:none}}
+@media (max-width:820px){
+  .app{grid-template-rows:auto 1fr 52px}
+  .hdr{padding:8px 12px}
+  .by,.hprog{display:none}
+  .logo b{font-size:16px}
+  .main,.main.noL,.main.noR,.main.noB{padding:8px}
+  .pane{inset:8px}
+  .main .flow{border-top:2px solid var(--primary)}
+  .teach{top:0}
+}
+
+ol.plain{list-style:none;padding:0;margin:0}ol.plain li{padding:4px 0;border-bottom:1px solid var(--line)}ol.plain .no{font-family:var(--mono);color:var(--muted);display:inline-block;min-width:34px}
+ol.sum{padding-left:20px;margin:4px 0}ol.sum li{margin:4px 0}
+/* ===== cloud explorer additions: zones, charts, grids ===== */
+.zone rect{fill:none;stroke:var(--bord);stroke-width:1.2;stroke-dasharray:6 4}
+.zone.region rect{stroke:var(--primary);stroke-opacity:.55;fill:var(--primary);fill-opacity:.035}
+.zone.az rect{fill:var(--panel);fill-opacity:.5}
+.zone text{font:600 10px var(--cond);letter-spacing:.12em;fill:var(--muted)}
+.zone.region text{fill:var(--primary)}
+.zone.zdead rect{stroke:var(--red);stroke-opacity:1;fill:var(--red);fill-opacity:.07;stroke-dasharray:none}
+.zone.zdead text{fill:var(--red)}
+.chart{border:1px solid var(--line);padding:10px 12px;margin:10px 0 14px;background:var(--panel)}
+.ch-t{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.ch-leg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;margin-bottom:6px}
+.ch-leg i{display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:middle}
+.ch-leg i.rg-Y,.ch-leg i.rg-P{height:12px;width:12px;border:1px solid var(--bord)}
+.ch-tv{margin-left:auto}
+.ch-box{position:relative}
+svg.ch{width:100%;height:auto;display:block}
+.ch-grid{stroke:var(--line);stroke-width:1}
+.ch-ax{font:10px var(--mono);fill:var(--muted)}
+.ch-lab{font:600 11px var(--sans);fill:var(--text)}
+.ch-x{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.ch-short{fill:var(--red);fill-opacity:.08}
+.ch-tip{position:absolute;top:8px;background:var(--panel);border:1px solid var(--bord);padding:6px 8px;font-size:12px;min-width:150px;pointer-events:none}
+.ch-tip i{display:inline-block;width:8px;height:8px;margin-right:6px}
+.tscroll{overflow-x:auto;max-width:100%}
+table.rgrid{border-collapse:collapse;width:100%;font-size:12px;min-width:420px}
+.rgrid th,.rgrid td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+.rgrid th:first-child{text-align:left;font-weight:500}
+.rgrid tr:first-child th{font:600 11px var(--cond);letter-spacing:.08em;text-transform:uppercase}
+.rg-Y{background:var(--sel);color:var(--primary);font-weight:600}
+.rg-P{background:var(--fill);color:var(--muted)}
+table.cmp{min-width:560px}
+table.cmp td{vertical-align:top}
+.ex pre{white-space:pre;overflow-x:auto}
+.rg-S{background:transparent;color:var(--text)}
+.ch-leg i.rg-S{height:12px;width:12px;border:1px solid var(--bord)}
+
+/* log-scale bar chart */
+.hb{position:relative;margin:8px 0 4px;padding:0 0 22px}
+.hb-grid{position:absolute;inset:0 0 22px 0;pointer-events:none}
+.hb-grid i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.hb-g{position:relative;font:600 12px var(--sans);color:var(--text);margin:10px 0 3px}
+.hb-r{position:relative;height:20px;margin:2px 0}
+.hb-b{position:absolute;left:0;top:3px;height:14px;border-radius:1px}
+.hb-l{position:absolute;top:2px;font:11px var(--mono);color:var(--text);white-space:nowrap}
+.hb-l.in{left:6px;color:#fff;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
+.hb-ax{position:absolute;left:0;right:0;bottom:0;height:18px}
+.hb-ax span{position:absolute;transform:translateX(-50%);font:10px var(--mono);color:var(--muted);white-space:nowrap}
+.hb-ax span:first-child{transform:none}.hb-ax span:last-child{transform:translateX(-100%)}
+@media (max-width:600px){.hb-ax span:nth-child(even){display:none}.hb-l{font-size:10px}}
+.hb-n{position:relative;font:11px var(--sans);color:var(--muted);margin:-1px 0 4px}
+@media (max-width:1500px){.hprog{display:none}.search{max-width:190px;min-width:120px}.logo small{max-width:300px;overflow:hidden;text-overflow:ellipsis}}
+/* nodark: light only for now */
+#theme{display:none!important}
+
+/* ===== scenes (viz) ===== */
+.vz{position:absolute;inset:0;background:var(--panel);display:flex;flex-direction:column;overflow:auto;--ease:cubic-bezier(.23,1,.32,1)}
+.vz[hidden]{display:none}
+.vz-p{flex:0 0 auto;display:flex;flex-direction:column;padding:8px 14px;border-bottom:1px solid var(--grid)}
+.vz-p:last-child{border-bottom:0}
+.vz-h{display:flex;align-items:center;gap:10px;font-size:12px;min-height:22px}
+.vz-h b{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.vz-h .sp{flex:1}
+.vz-meter{font:12px var(--mono);color:var(--muted)}
+.vz-meter b{font:600 15px var(--mono);color:var(--primary);text-transform:none;letter-spacing:0}
+.vz-body{flex:1;display:flex;flex-direction:column;min-height:0;overflow-x:auto;padding:8px 0}
+.vz-body>*{margin-top:auto;margin-bottom:auto}
+.vz-curve{flex:1 0 210px}
+.vz-curve .vz-body{flex-direction:row;align-items:center;gap:14px}
+.vz-n{min-height:20px;font-size:12px;color:var(--text);border-left:3px solid var(--primary);padding:2px 8px;background:var(--hover)}
+.vz-n:empty{visibility:hidden}
+/* cells */
+.cl-wrap{position:relative;padding:4px 4px 38px;margin:0 auto}
+.cl-row{display:flex;position:relative;z-index:1}
+.cl-win{position:absolute;left:0;top:0;height:calc(100% - 30px);background:rgba(10,126,146,.10);border:1.5px dashed var(--primary);border-radius:4px;opacity:0;transition:transform .5s var(--ease),width .5s var(--ease),opacity .2s;pointer-events:none}
+.cl-c{display:flex;flex-direction:column;align-items:stretch;text-align:center;flex-shrink:0}
+.cl-ad{font:10px var(--mono);color:var(--muted);min-height:14px}
+.cl-v{font:600 16px var(--mono);padding:12px 2px;border:1.5px solid var(--ink);background:var(--panel);transition:background-color .25s,border-color .25s,color .25s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-i{font:10px var(--mono);color:var(--muted);margin-top:3px;min-height:13px}
+.cl-nx{font:10px var(--mono);color:var(--muted);border:1.5px solid var(--ink);border-top:0;padding:2px}
+.cl-nx.cut{color:var(--red);text-decoration:line-through;border-color:var(--red)}
+.cl-c.hit .cl-v{background:rgba(27,138,75,.16);border-color:var(--c-hit)}
+.cl-c.fail .cl-v{background:rgba(212,64,58,.14);border-color:var(--c-fail);color:var(--red)}
+.cl-c.write .cl-v{background:rgba(217,130,0,.16);border-color:var(--c-write)}
+.cl-c.req .cl-v{background:rgba(10,143,168,.14);border-color:var(--c-req)}
+.cl-c.dim{opacity:.35}
+.cl-ch{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.cl-ch i{font:normal 11px var(--mono);border:1px solid var(--ink);background:var(--hover);padding:3px 2px}
+.cl-ptrs{position:absolute;left:4px;bottom:4px;height:28px;width:100%;z-index:2}
+.cl-p{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;width:36px;transition:transform .5s var(--ease),opacity .25s;color:var(--primary)}
+.cl-p span{font-size:10px;line-height:1}
+.cl-p b{font:600 11px var(--mono);background:var(--primary);color:#fff;padding:1px 6px;border-radius:2px;text-transform:none;letter-spacing:0}
+/* curve */
+.cv{flex:1;min-width:0;max-height:190px}
+.cv-g{stroke:var(--grid);stroke-width:1}
+.cv-t,.cv-l{font:10px var(--mono);fill:var(--muted)}
+.cv-p{fill:none;stroke-width:2.5;stroke-linejoin:round;transition:opacity .3s}
+.cv-m{transition:transform .55s var(--ease)}
+.cv-mk{stroke:var(--ink);stroke-dasharray:4 4;opacity:.6}
+.cv-m circle{transition:transform .55s var(--ease),opacity .3s;stroke:#fff;stroke-width:2}
+.cv-leg{display:flex;flex-direction:column;gap:6px;font-size:12px;width:132px;flex-shrink:0}
+.cv-leg span{display:flex;align-items:center;gap:5px}.cv-leg i{width:12px;height:4px;display:inline-block}
+.cv-leg b{font:600 12px var(--mono)}
+/* swimlane */
+.sl{width:100%;min-width:900px;font-size:12px}
+.sl-ax{display:flex;margin-bottom:4px}.sl-ax span{width:110px;flex-shrink:0}.sl-ax div{position:relative;flex:1;height:14px}
+.sl-ax i{position:absolute;font:normal 10px var(--mono);color:var(--muted);transform:translateX(-50%)}
+.sl-ax i:first-child{transform:none}.sl-ax i:last-child{transform:translateX(-100%)}
+.sl-r{display:flex;align-items:stretch;border-top:1px solid var(--grid)}
+.sl-n{position:sticky;left:0;z-index:3;background:var(--panel);width:110px;flex-shrink:0;padding:10px 6px 10px 0;font:12px var(--mono);align-self:center}
+.sl-t{position:relative;flex:1;height:38px;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--grid) calc(25% - 1px) 25%)}
+.sl-e{position:absolute;top:6px;height:26px;border-radius:2px;color:#fff;font:11px var(--mono);overflow:hidden;white-space:nowrap;padding:5px 6px;opacity:0;transform:scaleX(.2);transform-origin:left;transition:opacity .3s,transform .5s var(--ease)}
+.sl-e.on{opacity:.82;transform:none}.sl-e.now{opacity:1;box-shadow:0 0 0 2px var(--ink)}
+.sl-e.req{background:var(--c-req)}.sl-e.hit{background:var(--c-hit)}.sl-e.write{background:var(--c-write)}.sl-e.resp{background:var(--c-resp)}.sl-e.fail{background:var(--c-fail)}
+.sl-e.wait{background:repeating-linear-gradient(45deg,#cfd6dd 0 6px,#e6eaee 6px 12px);color:var(--ink)}
+/* stages */
+.sg{position:relative;display:grid;grid-template-columns:repeat(var(--ns),1fr);gap:6px;padding-bottom:var(--sgh,150px);min-height:200px;width:100%}
+.sg-c{border:1.5px solid var(--ink);background:var(--page);padding:6px 8px;display:flex;flex-direction:column;gap:2px;height:fit-content;transition:background-color .25s,border-color .25s}
+.sg-c b{font:600 12px var(--mono)}.sg-s{font-size:11px;color:var(--muted)}.sg-k{font:normal 11px var(--mono);color:var(--primary)}
+.sg-c.act{border-color:var(--primary);background:rgba(10,126,146,.08)}
+.sg-rows{position:absolute;left:0;right:0;top:78px;bottom:0;pointer-events:none}
+.sg-r{position:absolute;top:0;width:calc(100% / var(--ns) - 18px);border:1.5px solid var(--ink);background:var(--panel);padding:1px 6px;font:11px/16px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:left .55s var(--ease),transform .55s var(--ease),opacity .3s,background-color .25s}
+.sg-r b{font-weight:500}
+.sg-r.hit{border-color:var(--c-hit);background:rgba(27,138,75,.14)}
+.sg-r.write{border-color:var(--c-write);background:rgba(217,130,0,.16)}
+.sg-r.req{border-color:var(--c-req);background:rgba(10,143,168,.14)}
+.sg-r.fail{border-color:var(--c-fail);background:rgba(212,64,58,.14);color:var(--red)}
+.sg-r.drop{opacity:.3;text-decoration:line-through}
+@media (max-width:820px){.vz-p{padding:8px}.sl-n,.sl-ax span{width:70px}}
+@media (prefers-reduced-motion:reduce){.vz *{transition:none!important}}
+.cap{max-height:40%;overflow:auto}
+.main.vzmode{grid-template-rows:minmax(0,1fr) clamp(130px,17vh,160px)}
+.main.vzmode.noB{grid-template-rows:minmax(0,1fr) 0}
+</style>
+<div class="app" id="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="slab"><path d="M0,-20 L30,-5 L0,10 L-30,-5 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-30,-5 L0,10 L0,18 L-30,3 Z M30,-5 L0,10 L0,18 L30,3 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></g>
+    <symbol id="sym-fleet" viewBox="-40 -44 80 80" overflow="visible"><use href="#slab" y="16"/><use href="#slab" y="2"/><use href="#slab" y="-12"/><circle cx="-18" cy="-6" r="1.6" fill="currentColor"/><circle cx="-18" cy="8" r="1.6" fill="currentColor"/><circle cx="-18" cy="22" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="sym-gateway" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="4"/><path d="M-12,-12 L8,-2 M4,-6 L8,-2 L3,-1 M12,-6 L-8,4 M-4,0 L-8,4 L-3,5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-cylinder" viewBox="-40 -40 80 80" overflow="visible"><path d="M-26,-16 L-26,18 A26,9 0 0 0 26,18 L26,-16" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><path d="M-26,1 A26,9 0 0 0 26,1" fill="none" stroke="currentColor" stroke-width="1.2"/><ellipse cx="0" cy="-16" rx="26" ry="9" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-chip" viewBox="-40 -40 80 80" overflow="visible"><path d="M-24,-2 L-34,-7 M-12,4 L-22,-1 M24,-2 L34,-7 M12,4 L22,-1 M-12,-14 L-22,-19 M12,-14 L22,-19" stroke="currentColor" stroke-width="1.5"/><path d="M0,-18 L24,-6 L0,6 L-24,-6 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><path d="M-24,-6 L0,6 L0,12 L-24,0 Z M24,-6 L0,6 L0,12 L24,0 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><path d="M0,-11 L10,-6 L0,-1 L-10,-6 Z" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-cloud" viewBox="-40 -40 80 80" overflow="visible"><path d="M-24,14 C-36,14 -36,-2 -24,-2 C-24,-16 -6,-20 0,-10 C6,-22 26,-18 24,-4 C36,-4 36,14 24,14 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-laptop" viewBox="-40 -40 80 80" overflow="visible"><path d="M-26,-26 L6,-10 L6,14 L-26,-2 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-20,-18 L0,-8 M-20,-12 L-6,-5 M-20,-6 L-2,3" stroke="currentColor" stroke-width="1.2"/><path d="M6,14 L-26,-2 L-6,-12 L26,4 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-tray" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="4"/><path d="M-14,-6 L-4,-1 M-6,-10 L4,-5 M2,-14 L12,-9" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="sym-person" viewBox="-40 -40 80 80" overflow="visible"><ellipse cx="0" cy="16" rx="24" ry="10" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sym-group" viewBox="-40 -40 80 80" overflow="visible"><ellipse cx="0" cy="18" rx="32" ry="10" fill="var(--fill)" stroke="currentColor" stroke-width="1.5"/><g transform="translate(-14,2) scale(.75)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></g><g transform="translate(14,2) scale(.75)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/></g><g transform="translate(0,8) scale(.8)"><path d="M-16,14 C-16,-2 16,-2 16,14 Z" fill="var(--fill)" stroke="currentColor" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="var(--fill)" stroke="currentColor" stroke-width="2"/></g></symbol>
+    <symbol id="sym-doc" viewBox="-40 -40 80 80" overflow="visible"><path d="M-22,-8 L4,-22 L26,-10 L0,4 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-22,-8 L0,4 L0,12 L-22,0 Z M26,-10 L0,4 L0,12 L26,-2 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-10,-9 L6,-17 M-5,-6 L13,-15 M0,-3 L14,-10" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-scale" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="10"/><path d="M0,0 L0,-26 M-22,-20 L22,-20" stroke="currentColor" stroke-width="1.5"/><path d="M-22,-20 L-30,-6 L-14,-6 Z M22,-20 L14,-8 L30,-8 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-chart" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="10"/><path d="M-16,4 L-16,-8 L-10,-5 L-10,7 Z M-4,10 L-4,-12 L2,-9 L2,13 Z M8,16 L8,-22 L14,-19 L14,19 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="sym-rocket" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="12"/><path d="M0,-30 C10,-20 10,-4 6,4 L-6,4 C-10,-4 -10,-20 0,-30 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="-14" r="3.5" fill="var(--fill)" stroke="currentColor" stroke-width="1.3"/><path d="M-6,0 L-13,8 L-6,6 M6,0 L13,8 L6,6" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="sym-lens" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="12"/><circle cx="-3" cy="-12" r="11" fill="var(--panel)" stroke="currentColor" stroke-width="1.6"/><path d="M5,-4 L15,6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="sym-phone" viewBox="-40 -40 80 80" overflow="visible"><path d="M-14,-30 L10,-18 L10,22 L-14,10 Z" fill="var(--fill)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10,-18 L16,-21 L16,19 L10,22 Z M-14,-30 L-8,-33 L16,-21 L10,-18 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-8,-18 L4,-12 L4,4 L-8,-2 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/><path d="M-6,-13 L2,-3" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="sym-lake" viewBox="-40 -40 80 80" overflow="visible"><use href="#slab" y="14"/><use href="#slab" y="0"/><path d="M0,-34 L30,-19 L0,-4 L-30,-19 Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M-16,-20 Q-8,-25 0,-20 T16,-20 M-10,-14 Q-2,-19 6,-14" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  </defs>
+</svg>
+
+<header class="hdr">
+  <div class="logo">
+    <svg width="36" height="36" viewBox="-40 -46 80 86" aria-hidden="true" style="color:var(--primary)"><use href="#sym-fleet"/></svg>
+    <div><b>SYSTEM DESIGN <i>EXPLORER</i></b><small>How big systems work, for work and interviews</small></div>
+  </div>
+  <div class="seg hide-sm" id="layers" role="group" aria-label="Highlight layer"></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search steps, terms…" aria-label="Search steps and terms" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div class="results" id="results" hidden></div>
+  </div>
+  <span class="sp"></span>
+  <div class="by"><span>Designed by</span><b>Suman Mondal</b></div>
+  <span class="hprog" id="hProg"></span>
+  <div class="hbtns">
+    <button id="tL" class="hide-sm" aria-pressed="true" title="Toggle catalog">CAT</button>
+    <button id="tR" class="hide-sm" aria-pressed="true" title="Toggle overview">OVR</button>
+    <button id="tB" class="hide-sm" aria-pressed="true" title="Toggle flow table">FLOW</button>
+    <button id="teachBtn">TEACH</button>
+    <button id="theme" title="Switch light or dark" aria-label="Switch light or dark">◐</button>
+  </div>
+</header>
+
+<div class="main" id="main">
+  <aside class="pane cat" id="pCat">
+    <div class="ptitle">Modules <span class="sp"></span><span class="muted" id="catCount"></span></div>
+    <div class="tabs" id="catTabs"></div>
+    <div class="scroll" id="catList"></div>
+    <div class="prog"><span class="up">Progress</span> <span id="progTxt"></span><div class="bar"><i id="progBar"></i></div></div>
+  </aside>
+
+  <section class="pane scene show" id="pScene">
+    <div class="stool">
+      <div class="seg" role="group" aria-label="View"><button id="vArch" aria-pressed="true">Architecture</button><button id="vSeq" aria-pressed="false">Sequence</button></div>
+      <label>What breaks <select id="fail"></select></label>
+      <label>Load <input id="load" type="range" min="0" max="100" value="50" aria-label="Requests per second"><span id="loadTxt" style="min-width:86px"></span></label>
+    </div>
+    <div class="stage" id="stage"><svg id="svg" viewBox="0 0 880 545" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Architecture scene"></svg></div>
+    <div class="cap" aria-live="polite">
+      <div class="row"><span class="up muted" id="capStep">Ready</span><div class="seg depth" id="depth" role="group" aria-label="Depth"></div></div>
+      <div id="capTxt"></div>
+      <div class="why" id="capWhy"></div>
+      <div class="fix" id="capFix" hidden></div>
+    </div>
+    <div class="dec" id="dec" hidden></div>
+    <div class="ov" id="ov" hidden></div>
+  </section>
+
+  <aside class="pane over" id="pOver">
+    <div class="ptitle">Overview <span class="sp"></span><span class="badge act">Active</span></div>
+    <div class="scroll"><div class="ovp" id="ovBody"></div></div>
+  </aside>
+
+  <section class="pane flow" id="pFlow">
+    <div class="ptitle">Flow <span class="muted" id="flowMeta" style="text-transform:none;letter-spacing:0"></span><span class="sp"></span>
+      <div class="ctrls">
+        <div class="seg" id="speed" role="group" aria-label="Speed"></div>
+        <button id="bBack" aria-label="Back one step">◀ BACK</button>
+        <button id="bPlay" class="play">▶ PLAY</button>
+        <button id="bStep">STEP ▶</button>
+        <button id="bReset">RESET</button>
+      </div>
+    </div>
+    <div class="scroll"><table class="ftab"><thead><tr><th>No.</th><th>Time</th><th>From</th><th>To</th><th>Type</th><th>Info</th><th>Latency</th></tr></thead><tbody id="ftBody"></tbody></table></div>
+  </section>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-p="pCat">Modules</button><button data-p="pScene" class="on">Scene</button><button data-p="pOver">Overview</button><button data-p="pFlow">Flow</button>
+</nav>
+
+<aside class="teach" id="teach" aria-label="Teach panel">
+  <div class="ptitle">Teach · <span id="tMod"></span><span class="sp"></span><button id="tClose" aria-label="Close teach panel">✕</button></div>
+  <div class="tabs" id="tTabs"></div>
+  <div class="tbody" id="tBody"></div>
+</aside>
+<div class="tip" id="tip" hidden></div>
+</div>
+<script>
+/* ===== SYSTEM DESIGN COURSE: config, roadmap, tracker (part A) ===== */
+(function () {
+  function fmt(v) {
+    v = v || 0;
+    if (v === 0) return "0";
+    if (v < 1) return Math.round(v * 1000) + " µs";
+    if (v < 1000) return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + " ms";
+    if (v < 60000) return (Math.round(v / 100) / 10) + " s";
+    return Math.round(v / 60000) + " min";
+  }
+  window.COURSE = {
+    title: "System Design",
+    current: "m1",
+    storeKey: "sdx-",
+    types: { req: "Request", resp: "Response", write: "Write", hit: "Cache hit", fail: "Failure" },
+    fmtDur: fmt,
+    fmtAt: function (v) { return "t+" + fmt(v); },
+    layers: [["all", "All"], ["client", "Client"], ["edge", "Edge"], ["app", "App"], ["data", "Data"], ["ai", "AI"]],
+    groups: [["all", "All"], ["core", "Core"], ["data", "Data"], ["reliability", "Reliability"], ["ai", "AI"], ["cases", "Case studies"]],
+    factLabels: [["problem", "Problem it solves"], ["useWhen", "Use when"], ["avoidWhen", "Avoid when"], ["numbers", "Typical numbers"], ["tools", "Common tools"], ["failsHow", "Fails how"]],
+    upcomingNote: "Modules open one at a time. Finish this one, take the 5-question quiz, send me your score, your teach-back and your Lab 1 output in chat, then say \"next module\". The new module is added to this same Explorer, and earlier modules stay playable as revision notes.",
+    searchHint: "No match. Try latency, p99, DNS, TLS, cache, TTL, bottleneck, Little's law, estimate, LLM or timeout.",
+    roadmap: [
+      { id: "m1", n: "1", title: "Foundations", group: "core", gist: "One dashboard request end to end: latency, throughput, p99, capacity maths, and the 5-step design method", status: "active" },
+      { id: "m2", n: "2", title: "Scaling and load balancing", group: "core", gist: "Vertical vs horizontal, stateless servers, LB algorithms, health checks, autoscaling" },
+      { id: "m3", n: "3", title: "Caching and CDNs", group: "data", gist: "Cache-aside, write-through, TTLs, invalidation, stampedes, edge caching for global users" },
+      { id: "m4", n: "4", title: "Databases and schema", group: "data", gist: "SQL vs NoSQL, schema and access patterns, indexes, replicas, sharding, search indexes" },
+      { id: "m5", n: "5", title: "Queues, events and async", group: "data", gist: "Queues, pub/sub, event-driven design, CDC, batch vs stream, back-pressure" },
+      { id: "m6", n: "6", title: "APIs, idempotency and rate limits", group: "core", gist: "API design, pagination, idempotency keys, gateways, auth, quotas" },
+      { id: "m7", n: "7", title: "Consistency, concurrency and CAP", group: "reliability", gist: "Race conditions, locking, double booking, transactions, CAP and PACELC" },
+      { id: "m8", n: "8", title: "Reliability and observability", group: "reliability", gist: "Timeouts, retries, circuit breakers, failover, multi-region, feature flags, SLOs and tracing" },
+      { id: "m9", n: "9", title: "AI system design", group: "ai", gist: "LLM features end to end: gateway, guardrails, semantic cache, fresh data, model router, fallback provider, human review" },
+      { id: "m10", n: "10", title: "Case studies", group: "cases", gist: "Music streaming, hotel booking, chat with offline sync, a BI data platform" },
+      { id: "m11", n: "11", title: "Interview round", group: "cases", gist: "Run a 45-minute design round with the 5-step method, and mock rounds" }
+    ],
+    tracker: {
+      rows: [
+        ["Course", "System design · 11 modules · started 19 Nov 2026 · upgraded 20 Nov 2026"],
+        ["Now", "Module 1 · Foundations"],
+        ["Modules done", "0 of 11"],
+        ["Hands-on", "0 of 1 · Lab 1: time a real web request, then one tile three ways, then watch a queue explode"],
+        ["Quizzes", "None taken · Quiz 1 (5 questions) is in the Teach panel"]
+      ],
+      weak: ["Not measured yet. Your pre-check, quiz score, lab numbers and teach-back set the baseline."],
+      note: "Updated after every module from your actual answers. Under 4 of 5 on a quiz means I re-teach the weak part before the next module."
+    },
+    modules: {}
+  };
+})();
+/* ===== Module 1 core: overview, scene layout, load model (part B) ===== */
+window.COURSE.modules.m1 = {
+  id: "m1",
+  label: "Module 1",
+  duration: "about 35 minutes plus a 25-minute lab",
+  title: "Foundations",
+  subtitle: "One dashboard request, end to end",
+  scenario: "An analyst in Pune opens the Revenue dashboard. One tile asks the API for 30 days of EMEA revenue. Follow that request from the laptop through DNS, a load balancer, three API servers, Redis and Postgres, and back. Then a second analyst asks for the same tile one second later and gets it from cache. The What-breaks menu replays the same flow with the cache down, the database down, a user in São Paulo, and an AI summary tile that calls an LLM.",
+  fits: "Module 1 is the measuring tape for the whole course. Every later module changes one box in this scene: more API servers (Module 2), smarter caching and a CDN (3), replicas and shards (4), a queue (5), the API contract (6), what happens when copies disagree (7), timeouts and failover (8), LLM calls (9). Each change is judged with the numbers you learn here: latency, throughput, p99 and utilisation.",
+  whyDefault: "Following one request end to end shows where time goes and which box fills up first. Every design choice later is an answer to one of those two questions.",
+  goal: [
+    "Name every hop a web request makes and roughly how long each takes, and split total time into network and server time",
+    "Tell latency from throughput, read p50 vs p99, and use Little's law to link them",
+    "Estimate average and peak requests per second, and storage, from a one-line brief",
+    "Say where the bottleneck is as load grows, why latency explodes near 100% busy, and name the first fix"
+  ],
+  essential: [
+    ["Essential", "Latency is time per request; throughput is requests per second. More servers raise throughput, not single-request speed"],
+    ["Essential", "Report percentiles (p50, p99), never only the average"],
+    ["Essential", "Total time = network (DNS, handshakes, round trips) + server (queueing, compute, cache, database)"],
+    ["Essential", "Napkin maths: requests a day ÷ ~100,000 = average per second; multiply by a peak factor"],
+    ["Essential", "The bottleneck is the busiest stage; latency rises sharply near 100% busy, so plan peaks at 60 to 70%"],
+    ["Good to know", "The 5-step design method: requirements, capacity, architecture and data flow, API and storage, scale and trade-offs"],
+    ["Good to know", "An LLM call is a slow, costly, rate-limited dependency: seconds, not milliseconds (Module 9 goes deep)"],
+    ["Optional now", "Queueing theory beyond base ÷ (1 − utilisation): M/M/1 and friends are interview trivia, not daily tools"]
+  ],
+  preCheck: [
+    { q: "A query takes 200 ms. Your server can work on 50 of them at once. Roughly how many per second can it serve?",
+      options: ["50", "250", "10,000"], answer: 1,
+      explain: "Each slot finishes 5 queries a second (1 ÷ 0.2 s). 50 slots × 5 = 250 per second. That is Little's law, and Module 1 uses it a lot." },
+    { q: "Which is usually slowest?",
+      options: ["Reading a key from Redis in the same data centre", "A round trip from Mumbai to a server in Virginia", "Reading a value from RAM"], answer: 1,
+      explain: "A trip across the world is about 200 ms or more. Redis in the same data centre is about 0.5 ms, and RAM is about 100 ns. Distance beats almost everything." },
+    { q: "Your dashboard p50 is 120 ms and p99 is 4 s. What does that mean?",
+      options: ["Half the requests take 4 s", "1 in 100 requests takes 4 s or more", "The average is 4 s"], answer: 1,
+      explain: "p99 means 99% of requests are faster than this value, so 1 in 100 is that slow or slower. A dashboard with 8 tiles meets a slow request far more often than 1 in 100." }
+  ],
+  analogy: {
+    text: "Think of a café. Latency is how long you wait for your coffee. Throughput is how many coffees the café serves in an hour. A faster barista cuts latency. More baristas raise throughput but do not make your coffee faster. The pastry case by the till is the cache: grab and go, no kitchen trip. And when the queue reaches the door, everyone waits much longer, even though each barista is working at the same speed.",
+    breaksWhen: "The analogy breaks at distance. In a café everyone stands at the same counter. On the internet some customers are 200 ms away, and no barista can fix that. Only moving the counter closer (a CDN, an edge or a nearer region) does."
+  },
+  overview: {
+    simple: "Every click on a dashboard becomes a request that travels from the browser, through the internet, to a server, often to a cache or database, and back. System design is deciding what those stops are, how big each is, and what happens when one is slow or gone. Before drawing boxes you need two words and one habit: latency (how long one request takes), throughput (how many requests you can handle per second), and quick estimation (doing the maths on a napkin before you build).",
+    detailed: "End-to-end latency is the sum of network time (DNS, TCP and TLS handshakes, one-way trips) and server time (queueing, compute, cache and database calls). Throughput is capped by the slowest stage, the bottleneck. Little's law links them: requests in flight = throughput × latency. As a stage approaches full utilisation, waiting time grows sharply (roughly base ÷ (1 − utilisation)), so a system at 90% busy feels about 10× slower than an idle one. Latency is measured as percentiles (p50, p95, p99) because averages hide the slow tail users notice. An LLM call fits the same model, with different numbers: seconds of latency, a per-token cost, and a provider rate limit that acts as a hard capacity cap.",
+    interview: "Run the round in five steps: clarify requirements (functional, and non-functional targets such as p99 under 300 ms and 99.9% availability), estimate capacity (users, peak requests per second, read to write ratio, data per year), sketch the architecture and data flow, define the API and storage, then scale and name trade-offs. Say where time goes: for a far user, round trips dominate, so reach for a CDN, connection reuse or a closer region. For a heavy query, the database dominates, so reach for a cache or a pre-aggregated table. Always name the bottleneck and what changes at 10× load."
+  },
+  tradeoffs: [
+    "Cache TTL: longer means fewer database reads but staler numbers. The business decides how stale is acceptable.",
+    "Pre-aggregating in the warehouse: much faster reads, but more pipeline work and a refresh delay.",
+    "Adding a region: lower latency for far users, but data sync, cost and operational load go up.",
+    "Running hotter (80 to 90% busy) saves servers but buys a slow, fragile p99. Most teams plan peaks at 60 to 70%.",
+    "Short timeouts fail fast and protect the system, but too short and you fail requests that would have succeeded."
+  ],
+  facts: {
+    problem: "You cannot design or defend a system without knowing how long things take and how much traffic to expect.",
+    useWhen: "At the start of every design, every capacity plan, and every 'why is this slow' investigation.",
+    avoidWhen: "Never skip it. Do avoid false precision: round to powers of ten and say so.",
+    numbers: "RAM read ~100 ns · SSD read ~100 µs · same-DC round trip ~0.5 ms · Redis GET ~0.5 ms · same-region user RTT 20–40 ms · cross-continent RTT 150–250 ms · hosted LLM answer 1–10 s. Rough orders of magnitude.",
+    tools: "Browser DevTools network tab, curl -w timing, k6 or Locust for load, APM traces (Datadog, Grafana Tempo, Jaeger, OpenTelemetry), EXPLAIN ANALYZE.",
+    failsHow: "Averages hide a slow p99. A stage near 100% busy queues work and latency explodes. Chatty pages multiply round trips. Long timeouts on a dead dependency freeze every worker."
+  },
+  layers: { client: ["client"], edge: ["dns", "lb"], app: ["app"], data: ["cache", "db"], ai: ["llm"] },
+  seqOrder: ["client", "dns", "lb", "app", "cache", "db", "llm"],
+  infoAt: [14, 22],
+  nodes: [
+    { id: "client", kind: "laptop", label: "Analyst browser", short: "Browser", sub: "Pune office, Wi-Fi", x: 90, y: 300 },
+    { id: "dns", kind: "cloud", label: "DNS resolver", short: "DNS", sub: "1.1.1.1", x: 250, y: 120 },
+    { id: "lb", kind: "gateway", label: "Load balancer", short: "LB", sub: "203.0.113.10 · 40k req/s", x: 330, y: 300 },
+    { id: "app", kind: "fleet", label: "API servers ×3", short: "API ×3", sub: "10.0.2.11–13 · 2k req/s each", x: 545, y: 300 },
+    { id: "cache", kind: "chip", label: "Redis cache", short: "Redis", sub: "10.0.3.5 · 64 GB", x: 755, y: 150 },
+    { id: "db", kind: "cylinder", label: "Postgres primary", short: "Postgres", sub: "10.0.4.7 · 1.5k agg queries/s", x: 755, y: 420 },
+    { id: "llm", kind: "cloud", label: "LLM API", short: "LLM", sub: "hosted model · E.G. 20 calls/s quota", x: 545, y: 450 }
+  ],
+  links: [
+    { from: "client", to: "dns" }, { from: "client", to: "lb" }, { from: "lb", to: "app" },
+    { from: "app", to: "cache" }, { from: "app", to: "db" }, { from: "app", to: "llm" }
+  ],
+  load: { min: 10, max: 20000, start: 35, unit: "req/s" },
+  /* E.G. capacities: LB 40k, API tier 6k, Redis 80k, Postgres 1.5k aggregate queries/s, LLM quota 20 calls/s */
+  loadModel: function (n, f) {
+    var id = f.id, hit = id === "cache" ? 0 : 0.9, use = {}, fmt = window.COURSE.fmtDur;
+    use.lb = n / 40000; use.app = n / 6000;
+    use.cache = id === "cache" ? null : n / 80000;
+    use.db = id === "db" ? null : n * (1 - hit) / 1500;
+    use.llm = id === "ai" ? (n / 8) / 20 : 0;
+    var q = function (base, u) { return u >= 1 ? Infinity : base / (1 - u); };
+    var est = q(2, use.app) + (hit ? 1 : 50) + (id === "db" ? 2000 : (1 - hit) * q(85, use.db));
+    if (id === "ai") est += q(2400, Math.min(use.llm, 1)) / 8;
+    var line1 = "LOAD " + n.toLocaleString("en-US") + " REQ/S · HIT RATIO " + Math.round(hit * 100) + "%" + (id === "ai" ? " · 1 IN 8 TILES CALLS THE LLM" : "");
+    if (!isFinite(est)) return { use: use, ok: false, line1: line1, line2: id === "ai" && use.llm >= 1 ? "LLM quota exceeded: calls get 429 Too Many Requests. Cache summaries, queue them, or raise the quota." : "Over capacity: the queue grows without limit and requests time out." };
+    return { use: use, ok: est < 300, line1: line1,
+      line2: "Est. avg server time ≈ " + fmt(est) + (id === "slow" ? " (plus 150 ms per round trip of distance)" : "") + " · E.G. model: base ÷ (1 − utilisation)" };
+  },
+  steps: []
+};
+/* ===== Module 1 steps (part C). t is computed from ms. ===== */
+(function () {
+  var S = window.COURSE.modules.m1.steps;
+  function f(k, v, note, ex) { return { k: k, v: v, note: note, example: !!ex }; }
+
+  S.push({
+    n: 1, from: "client", to: "dns", type: "req", ms: 22, info: "DNS query A dash.example.com",
+    caption: "The browser asks DNS which IP address serves dash.example.com.",
+    why: "Computers route by IP address, not by name. No address, no request.",
+    deep: "A cold lookup can walk root, .com and the domain's name servers, 20 to 120 ms. Browsers and the OS cache the answer for its TTL, so most later requests skip this step entirely.",
+    say: "DNS is a one-time cost per TTL. I would keep TTLs short enough to fail over (60 to 300 s) but not so short that every user pays a lookup.",
+    tip: "Name to address lookup. Usually cached after the first visit.",
+    decode: {
+      parts: [{ name: "Question", share: 60, fields: [
+        f("QNAME", "dash.example.com", "The name we want an address for.", true),
+        f("QTYPE", "A", "Asking for an IPv4 address. AAAA would ask for IPv6."),
+        f("Transport", "UDP :53", "Small, fast, no handshake. Falls back to TCP for large answers.")
+      ] }, { name: "Timing", share: 40, fields: [
+        f("Lookup time", "22 ms", "Cold lookup through the resolver. Cached lookups are ~0 ms.", true)
+      ] }],
+      raw: "$ dig dash.example.com A\n;; QUESTION SECTION:\n;dash.example.com.   IN  A\n;; Query time: 22 msec\n;; SERVER: 1.1.1.1#53(1.1.1.1)"
+    }
+  });
+
+  S.push({
+    n: 2, from: "dns", to: "client", type: "resp", ms: 1, info: "A 203.0.113.10, TTL 300",
+    caption: "DNS answers with the load balancer's address and says the answer is good for 300 seconds.",
+    why: "The TTL tells every cache how long it may reuse this answer before asking again.",
+    deep: "The IP points at the load balancer, not at a single server. That indirection is what lets you add, remove or replace servers behind it without users noticing.",
+    say: "Clients should talk to a stable address in front of the fleet, never to an individual server.",
+    tip: "The answer: one IP plus how long to trust it.",
+    decode: {
+      parts: [{ name: "Answer", share: 100, fields: [
+        f("Address", "203.0.113.10", "The load balancer's public IP. 203.0.113.x is a documentation range.", true),
+        f("TTL", "300 s", "Caches may reuse this answer for 5 minutes.", true)
+      ] }],
+      raw: ";; ANSWER SECTION:\ndash.example.com.  300  IN  A  203.0.113.10"
+    }
+  });
+
+  S.push({
+    n: 3, from: "client", to: "lb", type: "req", ms: 60, info: "TCP + TLS 1.3 handshake",
+    caption: "Before sending data, the browser opens a TCP connection and agrees encryption keys with TLS.",
+    why: "Each handshake costs full round trips. At 30 ms RTT, TCP plus TLS 1.3 is about 60 ms before a single byte of the query moves.",
+    deep: "TCP needs one round trip (SYN, SYN-ACK, ACK). TLS 1.3 adds one more. TLS 1.2 adds two. Keep-alive and HTTP/2 reuse one connection for many requests, so a dashboard with 8 tiles pays this once, not 8 times.",
+    say: "Round trips, not bandwidth, usually dominate small API calls. I'd reuse connections and put TLS termination close to users.",
+    tip: "Setting up a secure connection: 2 round trips.",
+    decode: {
+      parts: [{ name: "TCP", share: 50, fields: [
+        f("SYN / SYN-ACK / ACK", "1 RTT = 30 ms", "Both sides agree to talk and pick sequence numbers.", true)
+      ] }, { name: "TLS 1.3", share: 50, fields: [
+        f("ClientHello / ServerHello", "1 RTT = 30 ms", "Agree a cipher and exchange keys. Certificate proves the server is really dash.example.com.", true),
+        f("Resumption", "0-RTT possible", "A returning client can sometimes send data in the first flight.")
+      ] }],
+      raw: "$ curl -w 'connect=%{time_connect} tls=%{time_appconnect}\\n' -o /dev/null -s https://dash.example.com/\nconnect=0.031 tls=0.061"
+    }
+  });
+
+  S.push({
+    n: 4, from: "client", to: "lb", type: "req", ms: 15, info: "GET /api/v1/revenue?range=30d&region=emea",
+    caption: "The tile sends its HTTPS request: give me 30 days of EMEA revenue.",
+    why: "This is the actual work order. Everything before it was setup.",
+    deep: "One-way trip is half the RTT, ~15 ms. The request is small (well under 1 KB), so bandwidth is irrelevant here; distance is what costs time.",
+    say: "I'd make the API coarse enough that one tile is one call, to avoid chatty round trips.",
+    tip: "The real request, about 600 bytes.",
+    decode: {
+      parts: [{ name: "Request line", share: 35, fields: [
+        f("Method", "GET", "Read-only. Safe to retry and safe to cache."),
+        f("Path", "/api/v1/revenue", "Versioned path so the API can change without breaking old dashboards.", true),
+        f("Query", "range=30d&region=emea", "Parameters. They become part of the cache key later.", true)
+      ] }, { name: "Headers", share: 45, fields: [
+        f("Authorization", "Bearer eyJ…", "Proves who the analyst is. Checked by the API server.", true),
+        f("Accept-Encoding", "gzip, br", "Response may be compressed to save bytes.")
+      ] }, { name: "Timing", share: 20, fields: [
+        f("One-way", "15 ms", "Half of the 30 ms round trip.", true)
+      ] }],
+      raw: "GET /api/v1/revenue?range=30d&region=emea HTTP/2\nHost: dash.example.com\nAuthorization: Bearer eyJhbGciOi…\nAccept: application/json\nAccept-Encoding: gzip, br"
+    }
+  });
+
+  S.push({
+    n: 5, from: "lb", to: "app", type: "req", ms: 1, info: "Forward to api-2 (least connections)",
+    caption: "The load balancer picks the least busy API server and forwards the request.",
+    why: "Spreading load means no single server is the limit, and a dead server can be skipped.",
+    deep: "Inside the data centre a hop is ~0.5 ms. Health checks every few seconds remove failed servers from the pool. Module 2 covers algorithms (round robin, least connections, hashing).",
+    say: "The LB gives me horizontal scale and failure isolation. I'd keep API servers stateless so any one can serve any request.",
+    tip: "Pick a healthy server and pass the request on.",
+    decode: {
+      parts: [{ name: "Routing", share: 100, fields: [
+        f("Algorithm", "least_conn", "Send to the server with the fewest open requests."),
+        f("Target", "10.0.2.12:8080 (api-2)", "Private address inside the network.", true),
+        f("Added header", "X-Request-Id: 7f3c…", "One id that follows the request through every log line.", true)
+      ] }],
+      raw: "upstream api { least_conn; server 10.0.2.11:8080; server 10.0.2.12:8080; server 10.0.2.13:8080; }"
+    }
+  });
+
+  S.push({
+    n: 6, from: "app", to: "cache", type: "req", ms: 0.5, info: "GET rev:emea:30d",
+    caption: "The API server first asks Redis whether someone already computed this answer.",
+    why: "A cache read is ~0.5 ms. The database query it may save is ~85 ms.",
+    deep: "This pattern is cache-aside: the app checks the cache, and on a miss reads the DB and fills the cache itself. The key encodes every parameter that changes the answer.",
+    say: "Read-heavy, slow-changing data like dashboard aggregates is a textbook cache candidate.",
+    tip: "Check the fast store first.",
+    decode: {
+      parts: [{ name: "Command", share: 100, fields: [
+        f("Command", "GET", "Read one value by key. O(1)."),
+        f("Key", "rev:emea:30d", "Built from region and range. Missing a parameter here would serve wrong data.", true)
+      ] }],
+      raw: "redis 10.0.3.5:6379> GET rev:emea:30d"
+    }
+  });
+
+  S.push({
+    n: 7, from: "cache", to: "app", type: "resp", ms: 0.5, info: "(nil), cache MISS",
+    caption: "Redis has nothing for that key. It is a cache miss.",
+    why: "First request after the key expired. Someone has to pay the full cost once.",
+    deep: "Hit ratio is the share of reads served by cache. At 90% hits, the DB sees only 1 in 10 reads, which is why caches raise throughput, not just speed.",
+    say: "I'd watch the hit ratio as a key metric. If it drops, the DB load can jump 10×.",
+    tip: "Not there. We must compute it.",
+    decode: {
+      parts: [{ name: "Reply", share: 100, fields: [
+        f("Value", "(nil)", "No such key. Either never set or expired."),
+        f("Round trip", "~1 ms", "GET out and reply back, inside the data centre.", true)
+      ] }],
+      raw: "(nil)"
+    }
+  });
+
+  S.push({
+    n: 8, from: "app", to: "db", type: "req", ms: 85, info: "SELECT day, SUM(amount) … GROUP BY day",
+    caption: "The API server runs the aggregate query on Postgres.",
+    why: "Only the database holds the source of truth, so a miss falls back to it.",
+    deep: "Summing ~1.2M order rows for 30 days, using an index on (region, order_date). ~85 ms is plausible; without the index it could be seconds. This is the slowest step in the whole request.",
+    say: "The DB is my bottleneck: it can run about 1,500 of these per second. Beyond that I'd add caching, a read replica or a pre-aggregated daily table.",
+    tip: "The expensive part: scan and sum many rows.",
+    predict: {
+      question: "Redis said MISS. What does the API server do next?",
+      options: ["Return an empty tile to the analyst", "Query Postgres, then save the result in Redis", "Wait until the cache is filled by someone else"],
+      answer: 1,
+      explain: "In cache-aside the app owns the fill: read the source of truth, return the answer, and store it so the next reader gets a hit. Returning empty would show wrong data; waiting has no one to wait for."
+    },
+    decode: {
+      parts: [{ name: "Query", share: 55, fields: [
+        f("Tables", "fact_orders", "Fact table, one row per order. Familiar from BI.", true),
+        f("Filter", "region = 'EMEA' AND order_date >= now() - 30d", "Narrows to the rows this tile needs."),
+        f("Group by", "day", "Turns ~1.2M rows into 30 result rows.", true)
+      ] }, { name: "Plan", share: 45, fields: [
+        f("Access", "Index Scan on ix_orders_region_date", "Jumps straight to EMEA rows by date instead of reading the whole table."),
+        f("Execution", "85 ms", "Most of the server-side time.", true)
+      ] }],
+      raw: "SELECT date_trunc('day', order_date) AS day,\n       SUM(amount) AS revenue\nFROM fact_orders\nWHERE region = 'EMEA'\n  AND order_date >= now() - interval '30 days'\nGROUP BY 1 ORDER BY 1;\n-- Index Scan using ix_orders_region_date  (actual time=0.04..84.9 rows=30)"
+    }
+  });
+
+  S.push({
+    n: 9, from: "db", to: "app", type: "resp", ms: 1, info: "30 rows, 1.9 KB",
+    caption: "Postgres returns 30 rows, one per day.",
+    why: "Aggregating in the database ships 1.9 KB instead of 1.2M rows.",
+    deep: "Pushing work to where the data lives is a core design move. Shipping raw rows to the app would cost network time and app memory.",
+    say: "Compute close to the data, then send the small result.",
+    tip: "Small result: 30 numbers.",
+    decode: {
+      parts: [{ name: "Result", share: 100, fields: [
+        f("Rows", "30", "One per day."),
+        f("Size", "1.9 KB", "Tiny compared to the rows scanned.", true)
+      ] }],
+      raw: "    day     | revenue\n------------+---------\n 2026-10-21 | 412870.50\n 2026-10-22 | 398114.00\n …(30 rows)"
+    }
+  });
+
+  S.push({
+    n: 10, from: "app", to: "cache", type: "write", ms: 0.5, info: "SET rev:emea:30d EX 300",
+    caption: "The API server stores the answer in Redis for 5 minutes.",
+    why: "The next 5 minutes of analysts get it in ~1 ms instead of ~85 ms.",
+    deep: "The TTL is a freshness contract: the tile may be up to 5 minutes stale. For revenue that refreshes hourly in the warehouse, that is acceptable. Module 3 covers invalidation.",
+    say: "TTL is a business decision: how stale can this number be? I'd ask the stakeholder, not guess.",
+    tip: "Save it for the next reader, expire in 300 s.",
+    decode: {
+      parts: [{ name: "Command", share: 100, fields: [
+        f("Command", "SET … EX 300", "Store the value and expire it after 300 seconds."),
+        f("Value", "JSON, 1.9 KB", "Serialised result.", true)
+      ] }],
+      raw: "redis> SET rev:emea:30d '{\"rows\":[…]}' EX 300\nOK"
+    }
+  });
+
+  S.push({
+    n: 11, from: "app", to: "lb", type: "resp", ms: 1, info: "200 OK, JSON 2.1 KB",
+    caption: "The API server sends the JSON response back through the load balancer.",
+    why: "The load balancer holds the client connection, so the answer returns the way it came.",
+    deep: "Server time so far is about 89 ms: 1 ms routing, 1 ms cache, 85 ms DB, ~2 ms code. That is what the API's own latency metric would record.",
+    say: "I'd log server time separately from client-seen time; the gap is network.",
+    tip: "Answer heads back out.",
+    decode: {
+      parts: [{ name: "Response", share: 100, fields: [
+        f("Status", "200 OK", "Success."),
+        f("Cache-Control", "private, max-age=60", "The browser may reuse it for 60 s.", true),
+        f("Server-Timing", "db;dur=85, cache;dur=1", "Lets DevTools show where time went.", true)
+      ] }],
+      raw: "HTTP/2 200\ncontent-type: application/json\ncache-control: private, max-age=60\nserver-timing: db;dur=85, cache;dur=1\ncontent-encoding: br\n\n{\"region\":\"EMEA\",\"range\":\"30d\",\"rows\":[…]}"
+    }
+  });
+
+  S.push({
+    n: 12, from: "lb", to: "client", type: "resp", ms: 15, info: "Tile rendered, total ≈ 202 ms",
+    caption: "The response reaches the browser and the tile draws. About 202 ms end to end.",
+    why: "Of 202 ms, about 113 ms was network and setup, and 89 ms was server work. Both matter.",
+    deep: "Cold first load pays DNS and handshakes. The second tile on the same page reuses the connection, so it costs only ~30 ms of network plus server time.",
+    say: "To cut this I'd look at both halves: CDN or closer region for network, cache or pre-aggregation for server.",
+    tip: "Done. First-ever request, so we paid every setup cost.",
+    decode: {
+      parts: [{ name: "Network", share: 56, fields: [
+        f("DNS", "22 ms", "Once per TTL.", true),
+        f("TCP + TLS", "60 ms", "Once per connection.", true),
+        f("Request + response trips", "~31 ms", "Every request pays these.", true)
+      ] }, { name: "Server", share: 44, fields: [
+        f("Server time", "~89 ms", "Routing, cache miss, DB, code.", true)
+      ] }],
+      raw: "Waterfall (DevTools)\nDNS        ███ 22ms\nConnect    ████████ 60ms\nRequest    ██ 15ms\nWaiting    ████████████ 89ms\nDownload   ██ 16ms"
+    }
+  });
+
+  S.push({
+    n: 13, at: 1000, from: "client", to: "lb", type: "req", ms: 15, info: "Analyst 2: same GET, connection reused",
+    caption: "One second later a second analyst opens the same dashboard.",
+    why: "Their browser already has DNS cached and a warm connection, so setup costs vanish.",
+    deep: "In practice analyst 2 is on another laptop and would do their own DNS and handshake once; we skip it here to isolate the cache effect.",
+    say: "Steady-state latency matters more than first-load latency for repeat users.",
+    tip: "Second user, no setup cost.",
+    decode: {
+      parts: [{ name: "Request", share: 100, fields: [
+        f("Path", "/api/v1/revenue?range=30d&region=emea", "Exactly the same parameters, so the same cache key.", true)
+      ] }],
+      raw: "GET /api/v1/revenue?range=30d&region=emea HTTP/2"
+    }
+  });
+
+  S.push({
+    n: 14, from: "app", to: "cache", type: "req", ms: 0.5, info: "GET rev:emea:30d",
+    caption: "The load balancer forwards it and the API server checks Redis again.",
+    why: "Same key as before. This time it should be there.",
+    deep: "The load balancer may pick a different API server (api-3). It does not matter, because the cache is shared and the servers hold no state.",
+    say: "Shared cache plus stateless servers means any server can serve a hit.",
+    tip: "Same lookup as step 6.",
+    predict: {
+      question: "Analyst 2 asks for the same tile 1 second later. How long does the server part take now?",
+      options: ["About 89 ms, same as before", "About 3 ms", "0 ms, the browser already has it"],
+      answer: 1,
+      explain: "The key was stored in step 10 with a 300 s TTL, so it is a hit: ~1 ms routing, ~1 ms Redis, ~1 ms code. The browser cache does not help, because analyst 2 is a different browser."
+    },
+    decode: {
+      parts: [{ name: "Command", share: 100, fields: [
+        f("Key", "rev:emea:30d", "Matches the key written in step 10.", true)
+      ] }],
+      raw: "redis> GET rev:emea:30d"
+    }
+  });
+
+  S.push({
+    n: 15, from: "cache", to: "app", type: "hit", ms: 0.5, info: "HIT, 1.9 KB, TTL 299 s left",
+    caption: "Cache hit. Redis returns the stored answer in under a millisecond.",
+    why: "The database does no work at all for this request.",
+    deep: "With a 90% hit ratio the DB load drops 10×. That is the real prize: the same Postgres now supports ten times the users.",
+    say: "Caching buys both lower latency and higher throughput at the DB.",
+    tip: "Served from memory. DB untouched.",
+    decode: {
+      parts: [{ name: "Reply", share: 100, fields: [
+        f("Value", "JSON, 1.9 KB", "The answer computed in step 8.", true),
+        f("TTL remaining", "299 s", "Still fresh by our 5-minute rule.", true)
+      ] }],
+      raw: "\"{\\\"rows\\\":[…]}\"\nredis> TTL rev:emea:30d\n(integer) 299"
+    }
+  });
+
+  S.push({
+    n: 16, from: "lb", to: "client", type: "resp", ms: 15, info: "200 OK, total ≈ 33 ms",
+    caption: "Analyst 2's tile draws in about 33 ms, six times faster than the first.",
+    why: "No DNS, no handshake, no database. Only the unavoidable network trips plus a cache read.",
+    deep: "The remaining 30 ms is pure distance (one round trip). Getting below that needs a server closer to the user, for example an edge cache or CDN.",
+    say: "Once the server is fast, distance is the floor. That's when I'd consider a CDN or multi-region.",
+    tip: "Fast path: network round trip plus cache.",
+    decode: {
+      parts: [{ name: "Network", share: 90, fields: [
+        f("Round trip", "~30 ms", "Distance between Pune and the data centre.", true)
+      ] }, { name: "Server", share: 10, fields: [
+        f("Server time", "~3 ms", "Routing plus cache hit.", true)
+      ] }],
+      raw: "10.0.2.13 - - [19/Nov/2026:09:14:03 +0530] \"GET /api/v1/revenue?range=30d&region=emea\" 200 2104 rt=0.003 cache=HIT req_id=a91e…"
+    }
+  });
+})();
+/* ===== Module 1: What-breaks variants (part D) ===== */
+(function () {
+  var M = window.COURSE.modules.m1;
+  function f(k, v, note, ex) { return { k: k, v: v, note: note, example: !!ex }; }
+  function failDecode(raw, k, v, note) { return { parts: [{ name: "Failure", share: 100, fields: [f(k, v, note, true)] }], raw: raw }; }
+
+  M.failures = [
+    { id: "none", label: "Healthy", killNode: null, hitRatio: 0.9, note: "" },
+    { id: "cache", label: "Cache down", killNode: "cache", hitRatio: 0,
+      note: "Redis is unreachable. Every read falls through to Postgres.",
+      fix: "Fix: short cache timeout (≤50 ms) and fall back to the DB, cap concurrent DB queries so it cannot be overwhelmed, and run Redis with a replica so a single node loss is a failover, not an outage.",
+      patch: {
+        6: { type: "fail", ms: 50, info: "GET timed out after 50 ms", caption: "The API server tries Redis and waits. No answer. After 50 ms it gives up.",
+             why: "A short timeout limits the damage. With a 2 s default timeout, every request would hang for 2 s.",
+             decode: failDecode("WARN cache get failed key=rev:emea:30d err=\"i/o timeout\" after=50ms", "Error", "i/o timeout after 50 ms", "The cache host is down. The timeout is what stops this from freezing the API.") },
+        7: null,
+        10: { type: "fail", ms: 0, info: "SET skipped, cache unavailable", caption: "The API server cannot save the result, so nothing is cached.", why: "Every later request will also go to the database." },
+        14: { type: "fail", ms: 50, info: "GET timed out after 50 ms", caption: "Analyst 2's request also waits 50 ms for a cache that is not there.", why: "Without a circuit breaker, every request pays the timeout." },
+        15: [{ n: 15, from: "app", to: "db", type: "req", ms: 85, info: "SELECT … same aggregate again", caption: "So the same 85 ms query runs again on Postgres.", why: "No cache means the DB does every read. At 2,000 req/s that is above its ~1,500/s limit.", tip: "DB does all the work now.",
+               decode: failDecode("LOG duration: 85.112 ms  statement: SELECT date_trunc('day', order_date)…", "Repeat query", "85 ms each time", "Identical work done again because nothing remembered the answer.") },
+             { n: "15b", from: "db", to: "app", type: "resp", ms: 1, info: "30 rows, 1.9 KB", caption: "Postgres answers, but it is doing 10× its normal work.", why: "Move the Load slider: the bottleneck jumps to the DB at a fraction of the usual traffic.", tip: "Same answer, much more load." }],
+        16: { info: "200 OK, total ≈ 168 ms", caption: "Analyst 2 waits about 168 ms instead of 33 ms.", why: "50 ms wasted on the timeout plus 85 ms of DB work. Users notice; the DB notices more." }
+      } },
+    { id: "db", label: "DB primary down", killNode: "db", hitRatio: 0.9,
+      note: "Postgres primary has crashed. Cached keys still work; misses fail.",
+      fix: "Fix: promote a replica (automated failover takes seconds to a minute), serve the stale cached value with a 'data as of' label while the DB is down, and set a query timeout well under the user's patience.",
+      patch: {
+        8: { type: "fail", ms: 2000, info: "Connection timed out after 2000 ms", caption: "The API server tries Postgres. Nothing answers for 2 seconds.",
+             why: "A timeout that is too long ties up a server thread for each waiting request. Threads run out, and healthy requests queue too.",
+             decode: failDecode("ERROR db query failed host=10.0.4.7 err=\"dial tcp: i/o timeout\" after=2000ms req_id=7f3c…", "Error", "dial tcp: i/o timeout", "The primary is down. Without a replica, no fresh data can be read.") },
+        9: { type: "fail", ms: 0, info: "No rows", caption: "No data comes back.", why: "There is nothing to cache and nothing to show." },
+        10: null,
+        11: { type: "fail", info: "503 Service Unavailable", caption: "The API server returns 503 to the load balancer.", why: "An honest error is better than a hang. The tile can show 'temporarily unavailable'." },
+        12: { type: "fail", info: "Tile shows error, total ≈ 2.1 s", caption: "Analyst 1 waits about 2.1 seconds and sees an error.", why: "Fails slowly and then fails. A 300 ms DB timeout would at least fail fast." }
+      } },
+    { id: "slow", label: "Far-away user", killNode: null, hitRatio: 0.9,
+      note: "Same request from São Paulo: round trip 150 ms instead of 30 ms.",
+      fix: "Fix: cut round trips (connection reuse, HTTP/2, fewer calls per page) and move the edge closer (CDN, TLS termination at the edge, or a second region). Server speed cannot fix distance.",
+      patch: {
+        3: { ms: 300, info: "TCP + TLS 1.3 handshake (RTT 150 ms)", caption: "The handshake now costs two 150 ms round trips: 300 ms.", why: "Distance multiplies every round trip. Light in fibre covers ~200 km per ms." },
+        4: { ms: 75, caption: "The request takes 75 ms just to arrive." },
+        12: { ms: 75, info: "Tile rendered, total ≈ 562 ms", caption: "Total about 562 ms. Server time is still 89 ms; the rest is distance.", why: "The server did not get slower. The user got further away." },
+        13: { ms: 75 },
+        16: { ms: 75, info: "200 OK, total ≈ 153 ms", caption: "Even the cache hit takes about 153 ms.", why: "One 150 ms round trip is the floor. Only an edge closer to the user lowers it." }
+      } },
+    { id: "ai", label: "AI summary tile (LLM call)", killNode: null,
+      note: "The tile now also asks an LLM to write two sentences about the revenue trend. Same data path, plus one call to a hosted model.",
+      fix: "Fix: treat the LLM like any slow, costly, rate-limited dependency. Stream the answer so text appears in ~0.5 s, cache the summary with the data (same key, same TTL), set a timeout with a fallback (smaller model, second provider, or the chart with no summary), and better still generate summaries in batch after the nightly load. Put a gateway in front for auth, quotas and cost tracking, and guardrails on what goes in and out. Module 9 builds this properly.",
+      patch: {
+        9: [{ n: 9, from: "db", to: "app", type: "resp", ms: 1, info: "30 rows, 1.9 KB", caption: "Postgres returns 30 rows, one per day.", why: "The numbers are ready. Now the summary.", tip: "Small result: 30 numbers." },
+            { n: "9b", from: "app", to: "llm", type: "req", ms: 500, info: "POST /v1/chat · 30 rows + prompt ≈ 900 tokens in", caption: "The API server sends the 30 numbers and an instruction to the LLM: summarise the trend in two sentences.",
+              why: "Before writing a word, the model reads every input token. This wait is the time to first token, about half a second here.", tip: "Ask the model for a summary.",
+              decode: { parts: [{ name: "Request", share: 60, fields: [
+                { k: "Model", v: "a small, fast model", note: "Bigger models write better summaries but are slower and cost more per token. A router can pick per request.", example: true },
+                { k: "Input", v: "≈ 900 tokens", note: "System prompt, the 30 rows as text, and the instruction. Tokens, not bytes, drive cost and time.", example: true },
+                { k: "max_tokens", v: "80", note: "Caps the answer length, which caps the time spent writing.", example: true } ] },
+                { name: "Limits", share: 40, fields: [
+                { k: "Provider quota", v: "20 calls/s", note: "A hard cap set by the provider or your contract. Above it you get 429 errors, not slow answers.", example: true },
+                { k: "Timeout", v: "4 s", note: "If the model is slow, show the chart without the summary rather than freezing the tile.", example: true } ] }],
+                raw: "POST https://llm.example.com/v1/chat\n{\n  \"model\": \"small-fast\",\n  \"max_tokens\": 80,\n  \"stream\": true,\n  \"messages\": [\n    {\"role\": \"system\", \"content\": \"You write two-sentence revenue summaries. Use only the numbers given.\"},\n    {\"role\": \"user\", \"content\": \"EMEA daily revenue, last 30 days: 2026-10-21 412870.50, ...\"}\n  ]\n}" } },
+            { n: "9c", from: "llm", to: "app", type: "resp", ms: 1900, info: "≈ 60 tokens out, streamed", caption: "The model writes about 60 tokens at roughly 30 a second: about 1.9 s more.",
+              why: "Output is generated one token at a time, so long answers are slow answers. Streaming does not make it faster, it makes it feel faster.", tip: "The summary comes back, token by token.",
+              decode: { parts: [{ name: "Response", share: 60, fields: [
+                { k: "Output", v: "≈ 60 tokens", note: "Two sentences. Output tokens usually cost several times more than input tokens.", example: true },
+                { k: "Time to first token", v: "≈ 0.5 s", note: "What the user feels when you stream.", example: true } ] },
+                { name: "Cost", share: 40, fields: [
+                { k: "Per call", v: "a fraction of a cent", note: "Tiny per call, real at scale: 100,000 tile views a day adds up. Cache it.", example: true } ] }],
+                raw: "data: {\"delta\": \"EMEA revenue rose 6% over\"}\ndata: {\"delta\": \" the last 30 days, led by\"}\n...\ndata: [DONE]\nusage: input_tokens=912 output_tokens=58" } }],
+        10: { type: "write", info: "SET rev:emea:30d (rows + summary) EX 300", caption: "The API server caches the rows and the summary together, for 5 minutes.", why: "The LLM call is now the most expensive step by far. Caching it is the single biggest win." },
+        12: { info: "Tile rendered, total ≈ 2.6 s", caption: "The tile appears after about 2.6 seconds, and 2.4 of that is the model.", why: "One LLM call outweighs DNS, handshakes and the database together. With streaming, words start after about 0.7 s." },
+        16: { info: "200 OK, total ≈ 33 ms", caption: "Analyst 2 gets the numbers and the summary from Redis in about 33 ms.", why: "An exact-match cache works because the question is identical. Module 9 adds a semantic cache for questions that are only similar." }
+      } }
+  ];
+})();
+/* ===== Module 1: practice, mistakes, daily problems, interview (part E) ===== */
+(function () {
+  var M = window.COURSE.modules.m1;
+
+  M.practice = [
+    { level: "Easy", task: "Your internal BI tool has 2,000 analysts. Each opens about 20 dashboard views a day, and each view loads 8 tiles (one API call per tile). What is the average request rate per second?",
+      hint1: "Start with requests per day: users × views × tiles.", hint2: "A day has 86,400 seconds; round it to ~100,000 for napkin maths.",
+      solution: "2,000 × 20 × 8 = 320,000 requests a day. 320,000 ÷ 86,400 ≈ 3.7 req/s average.",
+      why: "Internal tools are often tiny in raw traffic. Knowing that stops you over-engineering. The interesting number is the peak, which is the next exercise." },
+    { level: "Medium", task: "Most analysts open dashboards between 9:00 and 9:30 on Monday. Estimate the peak req/s and say whether one Postgres (1,500 aggregate queries/s) survives with and without a 90% cache hit ratio.",
+      hint1: "Assume a big share of the day's traffic lands in that half hour.", hint2: "Try: 40% of 320k in 1,800 s. Then the DB sees all of it (no cache) or 10% (cache).",
+      solution: "0.4 × 320,000 ÷ 1,800 ≈ 71 req/s peak. Without cache the DB sees ~71 queries/s: fine. With cache, ~7/s. The DB survives either way; the cache is about latency here, not capacity.",
+      why: "Peak to average ratios of 10× to 20× are common for office-hours tools. Always size for the peak and say the ratio out loud." },
+    { level: "Interview", task: "Design brief: 'A public dashboard of live election results, 5 million viewers on the night, refreshing every 30 seconds.' Give req/s, the bottleneck, and your first two design moves.",
+      hint1: "5M viewers ÷ 30 s refresh.", hint2: "Can the answer be the same for everyone? What does that let you do?",
+      solution: "5,000,000 ÷ 30 ≈ 167,000 req/s. Postgres at 1,500/s fails 100×. But every viewer sees the same numbers, so compute once every few seconds and serve the result from a CDN with a 5 to 10 s TTL. The origin then sees a few requests per second per edge location.",
+      why: "Same answer for everyone is the strongest caching signal there is. Spotting it turns an impossible load into a trivial one." },
+    { level: "Debug", task: "After a deploy, the revenue tile's p50 stays at 30 ms but p99 jumps from 250 ms to 3 s. Redis hit ratio fell from 90% to 60%. What most likely broke, and how would you confirm it?",
+      hint1: "Which requests are slow: hits or misses?", hint2: "What would make the same request miss the cache when it used to hit?",
+      solution: "Misses are slow (they hit the DB), and there are four times more of them. Likely the deploy changed the cache key (for example, added a timestamp or user id), so keys no longer match. Confirm by comparing GET keys in logs before and after, and checking Redis keyspace growth.",
+      why: "p50 healthy with p99 broken usually means a subset of requests takes a slow path. Find what changed the share of requests on that path." },
+    { level: "Medium", task: "Storage brief: the BI tool logs every tile request for an audit trail, about 400 bytes per log line, 320,000 requests a day. How much storage per year, and per year with 3 replicas?",
+      hint1: "Bytes per day = requests × bytes per line.", hint2: "Then × 365, and round: 1 GB ≈ 10^9 bytes.",
+      solution: "320,000 × 400 B = 128 MB a day. × 365 ≈ 47 GB a year. With 3 copies ≈ 140 GB. Small: one database or a cheap object store handles it for years.",
+      why: "Storage maths decides early whether you need sharding or a data lake. Here you do not, and saying so with numbers is the senior move." },
+    { level: "Interview", task: "AI brief: the product team wants an 'Explain this tile' button that sends the tile's data to an LLM. 2,000 analysts, about 30 clicks each a day, 70% of clicks in the 2 morning hours. The provider gives you 20 calls a second and each answer takes about 2.5 s. Will it fit? What do you build first?",
+      hint1: "Clicks per day, then the share in the 7,200-second peak window.", hint2: "Little's law: calls in flight = rate × time each takes. And how many of these clicks ask the exact same question?",
+      solution: "2,000 × 30 = 60,000 a day. Peak: 0.7 × 60,000 ÷ 7,200 ≈ 5.8 calls/s, under the 20/s quota. In flight ≈ 5.8 × 2.5 ≈ 15 open calls, so the API servers must not block a thread per call. First moves: cache answers by tile and data version (many analysts open the same tiles), stream the text, and set a timeout with a fallback (the chart still loads). Then add a gateway for per-team quotas and cost tracking.",
+      why: "LLM features fail on rate limits and cost long before they fail on CPU. The same napkin maths applies; the units are calls, tokens and seconds." }
+  ];
+
+  M.mistakes = [
+    { m: "Designing before estimating.", fix: "Spend the first 3 minutes on users, req/s, read/write ratio and data size. The numbers pick the architecture." },
+    { m: "Quoting the average latency.", fix: "Report p50 and p99. A page with 8 tiles hits a p99 request on about 8% of loads (1 − 0.99⁸)." },
+    { m: "Treating latency and throughput as the same thing.", fix: "More servers raise throughput. They do not make one request faster. Caching and shorter paths do." },
+    { m: "Running stages at 90%+ utilisation to 'save money'.", fix: "Queueing makes latency explode near full load. Plan for ~60 to 70% at peak." },
+    { m: "Ignoring network round trips.", fix: "Count them. Handshakes and chatty APIs often cost more than the server work." },
+    { m: "Long default timeouts.", fix: "A 30 s timeout on a dead dependency freezes every thread. Set timeouts per call, close to normal p99 × 2 to 3." },
+    { m: "Treating an LLM call like a database call.", fix: "It takes seconds, costs per token and has a provider quota. Stream, cache, time out with a fallback, and track cost per feature." }
+  ];
+
+  M.daily = [
+    { p: "A stakeholder says the dashboard is slow, but your API's own latency graph looks fine.", fix: "Your graph measures server time. Ask for a DevTools waterfall or real-user timings: the gap is network, often handshakes, too many calls per page, or a far-away office." },
+    { p: "Monday 9:00 the database CPU hits 95% and every tile slows down.", fix: "Peak is 10 to 20× average for office tools. Check the cache hit ratio first (did keys change or expire together at 9:00?), then pre-aggregate the heaviest tiles or add a read replica." },
+    { p: "A tile sometimes spins for 30 seconds and then fails.", fix: "A timeout is set too long on some dependency. Set per-call timeouts close to 2 to 3 × normal p99, and return a clear error or the last cached value." }
+  ];
+
+  M.interview = [
+    { q: "What is the difference between latency and throughput?",
+      a: "Latency is how long one request takes, measured per request and reported as percentiles. Throughput is how many requests the system completes per second. They are linked by Little's law: in-flight requests equal throughput times latency. Adding servers raises throughput; it does not cut a single request's latency.",
+      followUp: "If latency doubles and you keep the same number of workers, what happens to throughput? (It halves.)" },
+    { q: "How would you estimate the QPS for a new feature?",
+      a: "Daily active users times actions per user per day gives requests per day. Divide by about 100,000 seconds for the average, then multiply by a peak factor, usually 2× to 10×, more for spiky events. I'd state each assumption so we can correct it.",
+      followUp: "What is the read to write ratio, and why does it matter? (It decides whether caching or write scaling is the main problem.)" },
+    { q: "Why do we care about p99 and not the average?",
+      a: "Averages hide the slow tail, and the tail is what users feel. A page that fans out to 10 calls will hit a p99 request about 10% of the time. So p99 of the backend becomes close to p90 of the page.",
+      followUp: "How would you cut tail latency? (Timeouts, hedged requests, removing slow outliers, caching.)",
+      trap: "Trap: saying 'p99 means 99% of users are happy'. It is per request, not per user, and a heavy user makes many requests." },
+    { q: "A dashboard is slow. Where do you start?",
+      a: "Split client-seen time into network and server time, using Server-Timing headers or traces. If network dominates, cut round trips or move closer. If server dominates, find the slow span, usually a DB query, and look at its plan, then caching or pre-aggregation.",
+      followUp: "The DB query is fast in isolation but slow in production. Why? (Contention, cold cache, lock waits, or the DB is near saturation and queueing.)" },
+    { q: "What happens to latency as a server approaches 100% CPU?",
+      a: "It does not rise linearly; it climbs sharply, because requests start waiting in a queue. A simple model is base latency divided by one minus utilisation, so at 90% busy you are around 10× base. That's why I plan peak load at roughly 60 to 70%.",
+      followUp: "How would you detect this before users do? (Track utilisation and queue depth, alert on p99 rising.)",
+      trap: "Trap: '50% CPU means we can double traffic.' Not if latency targets matter; queueing kicks in before 100%." },
+    { q: "Walk me through how you would structure a 45-minute system design round.",
+      a: "Five steps. First, requirements: what it must do, and the non-functional targets, such as p99 under 300 ms, 99.9% available, a million daily users. Second, capacity: requests per second at peak, read to write ratio, storage per year. Third, a high-level architecture and the main data flow. Fourth, the API and the data model. Fifth, scale and trade-offs: name the bottleneck, what breaks at 10×, and what I would change. I keep about 5 minutes each for the first two and spend most of the time on three to five.",
+      followUp: "The interviewer skips requirements and says 'just design it'. What do you do? (Ask two quick questions anyway: scale and the one most important feature. State assumptions out loud.)",
+      trap: "Trap: jumping to microservices, Kafka and Kubernetes before any number is on the board." }
+  ];
+
+  M.spoken60 = "Before I draw anything, let me size it. Say 2,000 analysts, 20 views a day, 8 tiles each: about 320,000 requests a day, roughly 4 per second on average and maybe 70 at the Monday morning peak. Reads dominate, writes are near zero. A request goes browser, DNS, load balancer, a stateless API tier, Redis, then Postgres on a miss. On a cold load about half the 200 milliseconds is network setup and half is one aggregate query. So I'd reuse connections, cache aggregates with a TTL the business agrees to, and pre-aggregate daily totals if queries grow. The bottleneck today is the database at about 1,500 queries a second; with a 90% hit ratio that is far above our peak. If traffic grew 100×, I'd add read replicas and an edge cache before anything else.";
+})();
+/* ===== Module 1: glossary, flashcards, wrap-up, next (part F) ===== */
+(function () {
+  var M = window.COURSE.modules.m1;
+
+  M.glossary = [
+    { term: "Latency", plain: "How long one request takes, start to finish.", formal: "Elapsed time between sending a request and receiving the full response.", example: "The first revenue tile: ~202 ms." },
+    { term: "Throughput", plain: "How many requests the system finishes per second.", formal: "Completed operations per unit time, capped by the slowest stage.", example: "Postgres: ~1,500 aggregate queries/s." },
+    { term: "RTT", plain: "Time for a message to go there and come back.", formal: "Round-trip time between two hosts.", example: "Pune to the data centre: ~30 ms." },
+    { term: "Percentile (p50, p99)", plain: "p99 = 99 out of 100 requests are faster than this.", formal: "The value below which a given share of samples fall.", example: "p50 = 30 ms, p99 = 250 ms." },
+    { term: "Bottleneck", plain: "The stage that fills up first.", formal: "The component with the highest utilisation; it limits system throughput.", example: "Postgres at high load; API servers at very high load with cache." },
+    { term: "Utilisation", plain: "How busy a stage is, as a percentage.", formal: "Offered load ÷ capacity.", example: "200 queries/s on a 1,500/s DB = 13%." },
+    { term: "Little's law", plain: "Requests in flight = rate × time each takes.", formal: "L = λ × W, for a stable system.", example: "250 req/s × 0.2 s = 50 in flight." },
+    { term: "Cache hit ratio", plain: "Share of reads answered by the cache.", formal: "hits ÷ (hits + misses).", example: "90%: the DB sees 1 in 10 reads." },
+    { term: "TTL", plain: "How long a stored answer stays valid.", formal: "Time to live: expiry duration for a cached entry or DNS record.", example: "SET … EX 300 keeps the key 5 minutes." },
+    { term: "Back-of-envelope", plain: "Quick rounded maths to size a system.", formal: "Order-of-magnitude estimation of load, storage and bandwidth.", example: "320k requests/day ≈ 4 req/s." },
+    { term: "DNS", plain: "The internet's phone book: name in, address out.", formal: "Domain Name System: resolves hostnames to IP addresses, with answers cached for a TTL.", example: "dash.example.com → 203.0.113.10." },
+    { term: "TLS handshake", plain: "The greeting where browser and server agree on encryption.", formal: "Key exchange and certificate check before encrypted data flows; TLS 1.3 costs one round trip.", example: "~30 ms at 30 ms RTT." },
+    { term: "Load balancer", plain: "A traffic officer that spreads requests over servers.", formal: "A proxy that distributes connections or requests across a pool of healthy back ends.", example: "least_conn over api-1..3." },
+    { term: "Cache-aside", plain: "Check the cache; on a miss, read the database and fill the cache yourself.", formal: "Lazy-loading caching pattern where the application owns reads and fills.", example: "GET rev:emea:30d, then SET … EX 300." },
+    { term: "Non-functional requirement", plain: "How well it must work, not what it does.", formal: "Targets for latency, availability, durability, scale, cost and security.", example: "p99 under 300 ms; 99.9% available during office hours." },
+    { term: "SLO", plain: "A promise about performance you measure yourself against.", formal: "Service level objective: a target value for a service level indicator over a window.", example: "99% of tile requests under 300 ms over 28 days." },
+    { term: "Peak factor", plain: "How much busier the busiest moment is than the average.", formal: "Peak load ÷ average load over the same period.", example: "71 req/s at 9:00 vs 3.7 average ≈ 19×." },
+    { term: "Token (LLM)", plain: "A chunk of text, roughly three quarters of a word, that models read and write.", formal: "The unit of LLM input and output; drives cost, latency and context limits.", example: "30 rows of revenue ≈ 900 input tokens." },
+    { term: "Time to first token", plain: "How long before the model's first word appears.", formal: "Latency from request to the first streamed output token; dominated by reading the input.", example: "≈ 0.5 s in the AI summary replay." }
+  ];
+
+  M.flashcards = [
+    { q: "Latency vs throughput, in one line?", a: "Time per request vs requests per second." },
+    { q: "Little's law?", a: "In flight = throughput × latency." },
+    { q: "Seconds in a day, for napkin maths?", a: "86,400, round to ~100k." },
+    { q: "Same-DC round trip?", a: "About 0.5 ms." },
+    { q: "Cross-continent round trip?", a: "About 150 to 250 ms." },
+    { q: "Redis GET inside the DC?", a: "About 0.5 to 1 ms." },
+    { q: "What does p99 = 250 ms mean?", a: "1 request in 100 takes 250 ms or longer." },
+    { q: "Why plan for ~60–70% utilisation?", a: "Queueing makes latency rise sharply near 100%." },
+    { q: "TCP + TLS 1.3 handshake cost?", a: "About 2 round trips before data moves." },
+    { q: "90% cache hit ratio does what to DB load?", a: "Cuts it 10×." },
+    { q: "The 5 steps of a design round?", a: "Requirements, capacity, architecture and data flow, API and storage, scale and trade-offs." },
+    { q: "Storage per year, napkin formula?", a: "Items per day × bytes each × 365 (× replicas)." },
+    { q: "LLM call: three numbers to know?", a: "Seconds of latency (time to first token + tokens ÷ tokens per second), cost per token, provider quota." }
+  ];
+
+  M.summary = [
+    "Latency is time per request; throughput is requests per second. Little's law links them: in flight = throughput × latency.",
+    "Total time = network (DNS, TCP + TLS handshakes, one-way trips) + server (queueing, compute, cache, database). Measure both halves separately.",
+    "Report p50 and p99. A page with 8 tiles meets its backend's p99 on about 8% of loads.",
+    "Estimate first: requests a day ÷ ~100,000 = average per second, × a peak factor (10 to 20 for office tools). Storage = items × bytes × 365.",
+    "The bottleneck is the busiest stage. Latency ≈ base ÷ (1 − utilisation), so plan peaks at 60 to 70%.",
+    "A 90% cache hit ratio cuts database reads 10× and makes a hit about 6× faster end to end here.",
+    "Distance is a floor no server can beat: only a closer edge or region lowers it. Short timeouts make failures fast and honest.",
+    "An LLM call is a slow, costly, rate-limited dependency. Stream it, cache it, time it out with a fallback."
+  ];
+
+  M.cheatsheet = [
+    "req/day = users × actions × calls per action",
+    "avg req/s ≈ req/day ÷ 100,000",
+    "peak ≈ avg × 2–10 (office tools: 10–20)",
+    "storage/yr = rows/day × bytes/row × 365",
+    "in flight = req/s × latency (s)",
+    "latency ≈ base ÷ (1 − utilisation)",
+    "RAM 100 ns · SSD 100 µs · DC RTT 0.5 ms · region RTT 30 ms · global 150+ ms",
+    "Total time = network (DNS + handshakes + trips) + server (queue + compute + I/O)",
+    "LLM time ≈ time to first token + output tokens ÷ tokens per second",
+    "Design round: requirements → capacity → architecture → API + storage → scale + trade-offs"
+  ];
+
+  M.checklist = [
+    { kind: "Explain", text: "Latency vs throughput, with Little's law" },
+    { kind: "Explain", text: "Why p99 matters more than the average" },
+    { kind: "Do", text: "Estimate average and peak req/s from a brief" },
+    { kind: "Do", text: "Split a slow request into network and server time" },
+    { kind: "Debug", text: "Find the bottleneck as load rises" },
+    { kind: "Debug", text: "Explain what happens when the cache or DB dies" }
+  ];
+
+  M.teachBack = "In chat, explain in your own words: in the healthy flow the first tile took about 202 ms and the second about 33 ms. Where did the 170 ms go? Then, in the Cache-down replay, why does the database become the bottleneck at a fraction of the usual traffic, and what would you change first?";
+
+  M.whatChanged = "What changed: you followed one request through every hop and split its 202 ms into network and server time, then watched a cache hit cut the second request to 33 ms. You broke the cache, the database and the distance, and saw an LLM call outweigh everything else. Move the Load slider to see which box fills first.";
+
+  M.progressNote = "PROGRESS NOTE · System Design course\nDone: Module 1 (latency vs throughput, p50/p99, Little's law, network vs server time, estimation, utilisation, the 5-step method, LLM calls as dependencies)\nLab 1: [done / not done]   Quiz 1: [score] of 5\nLab numbers: index speed-up [x], queue at 90% busy [x] slower\nWeak spots: [fill in from quiz misses, or leave for me to fill]";
+
+  M.next = { id: "m2", label: "Module 2", title: "Scaling and load balancing",
+    text: "You will push the Load slider past 6,000 req/s, watch the API tier saturate, and learn vertical vs horizontal scaling, stateless servers, load-balancing algorithms, health checks and autoscaling, with the same dashboard as the scenario.",
+    how: "Take the 5-question quiz, send me your score, your teach-back and your Lab 1 numbers, then say \"next module\". Module 2 opens with 3 recall questions from this one." };
+})();
+/* ===== Module 1: compare tab, lab, quiz (part G). Lab outputs are real runs of lab1/*.py on Python 3.13 ===== */
+(function () {
+  var M = window.COURSE.modules.m1;
+
+  M.compare = {
+    bars: [
+      { title: "Where the time goes: one hop vs another",
+        sub: "E.G. orders of magnitude, log scale (each gridline is 10×). Bars in this module's scenario unless marked.",
+        series: [["Time", "var(--primary)"]],
+        groups: [
+          { label: "SSD read (general)", values: [0.1] },
+          { label: "Redis GET inside the data centre", values: [0.5] },
+          { label: "Round trip Pune to the data centre", values: [30] },
+          { label: "TCP + TLS 1.3 handshake", values: [60] },
+          { label: "Indexed 30-day aggregate in Postgres", values: [85] },
+          { label: "Round trip São Paulo to the data centre", values: [150] },
+          { label: "Whole first tile, cold", values: [202], notes: ["DNS + handshakes + DB"] },
+          { label: "Whole second tile, cache hit", values: [33], notes: ["one round trip + Redis"] },
+          { label: "LLM summary of the tile", values: [2400], notes: ["time to first token + 60 tokens"] }
+        ],
+        note: "Three clusters: inside the data centre (under a millisecond), distance to the user (tens to hundreds of ms), and heavy work (a query, a model). Fix the biggest bar first." },
+      { title: "Latency vs how busy the server is",
+        sub: "Real output of queue_lab.py: one server, 10 ms of work per request, random arrivals.",
+        series: [["Average time per request", "var(--c-write)"]],
+        groups: [
+          { label: "50% busy", values: [20.0], notes: ["2×"] },
+          { label: "70% busy", values: [33.6], notes: ["3.4×"] },
+          { label: "80% busy", values: [50.8], notes: ["5.1×"] },
+          { label: "90% busy", values: [96.3], notes: ["9.6×"] },
+          { label: "95% busy", values: [176.1], notes: ["17.6×"] }
+        ],
+        note: "The work per request never changed. Only the waiting did. This is why teams plan peaks at 60 to 70% and why a 'healthy' 90% CPU graph often comes with a slow p99." }
+    ],
+    grid: {
+      title: "Which fix helps which problem",
+      sub: "Fixes = removes the problem · Helps = reduces it · No = no effect. For this module's dashboard.",
+      lab: { Y: "Fixes", S: "Helps", P: "No" },
+      layers: ["Far-away user", "Slow aggregate query", "Monday 9:00 peak", "Cache down", "Database primary down", "Slow LLM summary"],
+      cols: ["Cache + TTL", "Pre-aggregate table", "CDN / edge", "More API servers", "Read replica", "Short timeout + fallback", "Streaming"],
+      cells: [
+        ["P", "P", "Y", "P", "P", "P", "P"],
+        ["Y", "Y", "P", "P", "S", "P", "P"],
+        ["Y", "S", "S", "S", "S", "P", "P"],
+        ["P", "S", "P", "P", "S", "Y", "P"],
+        ["S", "P", "P", "P", "Y", "S", "P"],
+        ["Y", "P", "P", "P", "P", "S", "S"]
+      ],
+      note: "More API servers fix almost nothing here, because the API tier is never the bottleneck at these loads. Find the busiest box before you add boxes."
+    },
+    tables: [
+      { title: "The 5-step design round",
+        head: ["Step", "What you produce", "Time in 45 min", "For this dashboard"],
+        rows: [
+          ["1 Requirements", "Must-do features, non-functional targets", "5 min", "Show revenue tiles; p99 < 300 ms; 99.9% in office hours"],
+          ["2 Capacity", "Peak req/s, read:write, storage/yr", "5 min", "~71 req/s peak, almost all reads, ~47 GB logs/yr"],
+          ["3 Architecture + data flow", "Boxes and one request's path", "10 min", "Browser → DNS → LB → API ×3 → Redis → Postgres"],
+          ["4 API + storage", "Endpoints, schema, keys", "10 min", "GET /api/v1/revenue?range&region; fact_orders index; cache key"],
+          ["5 Scale + trade-offs", "Bottleneck, 10× plan, what you give up", "15 min", "DB first; cache, pre-aggregate, replica; staleness vs load"]
+        ] },
+      { title: "Napkin maths you will reuse",
+        head: ["Quantity", "Formula", "Example"],
+        rows: [
+          ["Requests a day", "users × actions × calls per action", "2,000 × 20 × 8 = 320,000"],
+          ["Average req/s", "per day ÷ ~100,000", "≈ 3.7"],
+          ["Peak req/s", "share in window ÷ window seconds", "40% in 30 min ≈ 71"],
+          ["In flight", "req/s × seconds each", "71 × 0.2 ≈ 14"],
+          ["Storage a year", "items/day × bytes × 365 × copies", "128 MB × 365 × 3 ≈ 140 GB"],
+          ["DB load with cache", "req/s × (1 − hit ratio)", "71 × 0.1 ≈ 7 queries/s"]
+        ] },
+      { title: "A database call vs an LLM call",
+        head: ["", "Postgres aggregate", "Hosted LLM summary"],
+        rows: [
+          ["Typical latency", "1–100 ms", "1–10 s"],
+          ["Capacity limit", "CPU and I/O of your server", "Provider quota (calls and tokens per minute)"],
+          ["Cost driver", "Server size, fixed", "Tokens in and out, per call"],
+          ["Same input, same output?", "Yes", "Not guaranteed; set temperature low and validate"],
+          ["When it fails", "Errors, timeouts", "429s, timeouts, wrong or unsafe text"],
+          ["First moves", "Index, cache, replica", "Cache, stream, timeout + fallback, guardrails, gateway"]
+        ] }
+    ]
+  };
+
+  M.lab = {
+    title: "Lab 1 · Time a real request, one tile three ways, and a queue that explodes",
+    time: "about 25 minutes · free · curl plus Python 3.8 or newer, no extra packages, runs only on your machine",
+    intro: "Part A measures where time goes in a real HTTPS request from your laptop. Part B builds a 400,000-row fact table in memory and times the same tile as a full scan, with an index, and from a cache. Part C simulates one server at rising load so you can see the latency curve yourself. Nothing is installed and nothing leaves your machine except the one curl request.",
+    steps: [
+      { t: "A1 · Time a real HTTPS request", body: "curl ships with Windows 10 and later, macOS and Linux. Run it twice and compare: the second run reuses the DNS answer your OS cached.",
+        code: "curl -s -o NUL -w \"dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} first_byte=%{time_starttransfer} total=%{time_total}\\n\" https://example.com\n# Mac/Linux: replace NUL with /dev/null",
+        out: "dns=0.021 connect=0.048 tls=0.101 first_byte=0.154 total=0.155\n(E.G. your numbers will differ: these are seconds, and each value includes the ones before it)",
+        fix: "On Windows PowerShell 'curl' can be an alias: type curl.exe instead.\nRead it like the waterfall in step 12: connect − dns = TCP round trip; tls − connect = TLS handshake; first_byte − tls = request + server time." },
+      { t: "B1 · Save the tile lab", body: "Make a folder, then save this as latency_lab.py. It creates fact_orders with 400,000 orders across 4 regions and 365 days, then runs the 30-day EMEA tile 40 times each way and reports p50 and p99.",
+        code: "import random, sqlite3, statistics, time\n\n# Module 1 lab: one dashboard tile, three ways. Runs only on your laptop.\nrandom.seed(7)\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE fact_orders(order_id INTEGER, region TEXT, order_day INTEGER, amount REAL)\")\nregions = [\"EMEA\", \"APAC\", \"AMER\", \"LATAM\"]\nrows = ((i, random.choice(regions), random.randrange(365), round(random.uniform(5, 500), 2))\n        for i in range(400_000))\ndb.executemany(\"INSERT INTO fact_orders VALUES (?,?,?,?)\", rows)\nprint(\"fact_orders rows:\", db.execute(\"SELECT COUNT(*) FROM fact_orders\").fetchone()[0])\n\nSQL = (\"SELECT order_day, SUM(amount) FROM fact_orders \"\n       \"WHERE region = ? AND order_day >= ? GROUP BY order_day\")\n\ndef tile(region=\"EMEA\", since=335):        # last 30 days of one region\n    return db.execute(SQL, (region, since)).fetchall()\n\ndef measure(label, fn, n=40):\n    times = []\n    for _ in range(n):\n        t0 = time.perf_counter(); fn(); times.append((time.perf_counter() - t0) * 1000)\n    times.sort()\n    p50 = statistics.median(times); p99 = times[int(0.99 * (n - 1))]\n    show = lambda v: f\"{v:8.2f} ms\" if v >= 1 else f\"{v * 1000:8.1f} \u00b5s\"\n    print(f\"{label:<28} p50 {show(p50)}   p99 {show(p99)}\")\n    return p50\n\nprint()\nno_index = measure(\"1. full scan, no index\", tile)\ndb.execute(\"CREATE INDEX ix_region_day ON fact_orders(region, order_day)\")\nwith_index = measure(\"2. with (region, day) index\", tile)\n\ncache = {}\ndef cached_tile(region=\"EMEA\", since=335):  # cache-aside: check, else query and fill\n    key = f\"rev:{region}:{since}\"\n    if key not in cache:\n        cache[key] = tile(region, since)\n    return cache[key]\ncached_tile()                               # first call is the miss that fills it\nfrom_cache = measure(\"3. cache hit (dict)\", cached_tile)\n\nprint()\nprint(f\"index speed-up : {no_index / with_index:6.1f}x\")\nprint(f\"cache speed-up : over {with_index / from_cache:,.0f}x (a real Redis adds ~0.5 ms of network)\")\nprint(f\"rows returned  : {len(tile())} (one per day), not {400_000:,}\")\n",
+        out: "(no output, it is just saved)",
+        fix: "Notepad saved it as latency_lab.py.txt: in Save As choose 'All files'.\nKeep the indentation exactly (4 spaces) when you paste." },
+      { t: "B2 · Run it", body: "It takes a few seconds to build the table. Compare the three p50 lines.",
+        code: "python latency_lab.py     # Mac/Linux:  python3 latency_lab.py\n# 'python' not found on Windows? use:  py latency_lab.py",
+        out: "fact_orders rows: 400000\n\n1. full scan, no index       p50    22.38 ms   p99    25.74 ms\n2. with (region, day) index  p50     5.24 ms   p99     6.90 ms\n3. cache hit (dict)          p50      0.2 µs   p99      0.7 µs\n\nindex speed-up :    4.3x\ncache speed-up : over 26,545x (a real Redis adds ~0.5 ms of network)\nrows returned  : 30 (one per day), not 400,000\n(your ms values will differ with your laptop; the ratios are what matter)",
+        fix: "Much slower numbers on an old laptop are fine.\nThe cache line is a Python dict in the same process, so it has no network hop. Real Redis is ~0.5 ms, still far faster than the query." },
+      { t: "B3 · Predict, then change one thing", body: "Predict first: if the tile asks for the whole year instead of 30 days, does the index still help? Change since=335 to since=0 in both def lines and run again.",
+        code: "def tile(region=\"EMEA\", since=0):\n...\ndef cached_tile(region=\"EMEA\", since=0):",
+        out: "1. full scan, no index       p50    53.47 ms\n2. with (region, day) index  p50    67.13 ms\nindex speed-up :    0.8x\nrows returned  : 365 (one per day), not 400,000",
+        fix: "Why slower? The query now needs a quarter of the whole table. Jumping around an index for 100,000 rows costs more than reading the table in order. Indexes help when you need a small slice: Module 4 goes deeper." },
+      { t: "C1 · Watch a queue explode", body: "Save this as queue_lab.py and run it. One server, 10 ms of work per request, requests arriving at random. Only the arrival rate changes.",
+        code: "import random\n\n# Module 1 lab: why latency explodes near 100% busy. One server, random arrivals.\nrandom.seed(1)\nSERVICE_MS = 10.0                     # one request takes 10 ms of work on average\n\ndef simulate(util, n=200_000):\n    arrival_gap = SERVICE_MS / util   # average time between arrivals\n    t = free_at = 0.0\n    total = 0.0\n    for _ in range(n):\n        t += random.expovariate(1 / arrival_gap)\n        start = max(t, free_at)\n        free_at = start + random.expovariate(1 / SERVICE_MS)\n        total += free_at - t          # waiting + service\n    return total / n\n\nprint(\"busy   simulated avg   formula base/(1-u)   x slower than idle\")\nfor u in (0.5, 0.7, 0.8, 0.9, 0.95):\n    sim = simulate(u)\n    print(f\"{u:4.0%}   {sim:9.1f} ms   {SERVICE_MS / (1 - u):12.1f} ms   {sim / SERVICE_MS:10.1f}x\")\n",
+        out: "busy   simulated avg   formula base/(1-u)   x slower than idle\n 50%        20.0 ms           20.0 ms          2.0x\n 70%        33.6 ms           33.3 ms          3.4x\n 80%        50.8 ms           50.0 ms          5.1x\n 90%        96.3 ms          100.0 ms          9.6x\n 95%       176.1 ms          200.0 ms         17.6x",
+        fix: "Exactly these numbers: the script fixes its random seed. A slightly different last digit on another Python version is fine." },
+      { t: "C2 · Your own napkin estimate", body: "Pick one real dashboard at your work. Write down: daily users, views per user a day, tiles per view, and the share of views in the busiest hour. Work out the average and peak req/s, and the database queries/s at a 90% cache hit ratio. Use the formulas in the Charts + tables tab.",
+        code: "users × views × tiles = requests a day\nrequests a day ÷ 100,000 = average req/s\nshare in busiest hour × requests a day ÷ 3,600 = peak req/s\npeak × 0.1 = DB queries/s with a 90% hit ratio",
+        out: "Four numbers, each with the assumption behind it.",
+        fix: "Do not know the real numbers? Guess, and say it is a guess. That is exactly what you do in an interview." }
+    ],
+    done: "Send me your A1 line, your B2 and B3 p50 numbers, and your C2 estimate in chat. I will check the reasoning, not only the arithmetic."
+  };
+
+  M.quiz = { pass: 4, items: [
+    { q: "You double the number of API servers. What happens to the latency of a single cache-miss tile request?",
+      options: ["It halves", "Almost nothing: the time is DNS, handshakes and the 85 ms query, none of which more API servers shorten", "It doubles"], answer: 1,
+      explain: "More servers raise throughput, not single-request speed. Only when servers are near full and requests queue does adding servers cut latency, by cutting the wait." },
+    { q: "320,000 requests a day, and 40% arrive in a 30-minute window. Roughly what is the peak?",
+      options: ["About 4 req/s", "About 70 req/s", "About 3,200 req/s"], answer: 1,
+      explain: "0.4 × 320,000 = 128,000 in 1,800 seconds ≈ 71 req/s. The average (about 4) would undersize the system by nearly 20×." },
+    { q: "A server's work per request is 10 ms. At 90% busy, roughly what is the average time per request?",
+      options: ["About 10 ms", "About 11 ms", "About 100 ms"], answer: 2,
+      explain: "base ÷ (1 − utilisation) = 10 ÷ 0.1 = 100 ms. Your queue_lab.py measured 96 ms. The extra 90 ms is all waiting." },
+    { q: "The São Paulo replay is slow, but server time is still 89 ms. What helps most?",
+      options: ["A bigger Postgres", "Fewer round trips and an edge or region closer to the user", "A longer cache TTL"], answer: 1,
+      explain: "The extra time is distance multiplied by round trips. Server-side fixes cannot shorten the path; connection reuse, fewer calls and a closer edge can." },
+    { q: "In the AI summary replay, the tile takes 2.6 s. Which first move gives the biggest win for repeat viewers?",
+      options: ["Cache the summary with the data under the same key and TTL", "Add a fourth API server", "Raise the database connection pool"], answer: 0,
+      explain: "The LLM call is about 2.4 s of the 2.6 s. Analyst 2 asks the identical question, so an exact-match cache serves it in about 33 ms. Streaming helps the first viewer feel it sooner; a fallback protects you when the model is slow." }
+  ] };
+})();
+/* ===== System Design Module 1 visual: one dashboard request across six layers, miss then hit (scenes.js kind: lane) ===== */
+(function () {
+  var M = window.COURSE.modules[window.COURSE.current];
+  M.viz = [{
+    kind: "lane", title: "Two requests for the same tile: slow, then fast", tmax: 30, minw: 2000, tfmt: function () { return ""; },
+    lanes: ["Browser", "DNS", "Load balancer", "API server", "Redis cache", "Postgres"],
+    events: [
+      { lane: 1, t0: 0.5, t1: 2.5, at: 1, cls: "req", label: "A record?" },
+      { lane: 1, t0: 2.5, t1: 4, at: 2, cls: "resp", label: "203.0.113.10" },
+      { lane: 2, t0: 4, t1: 6, at: 3, cls: "req", label: "TLS" },
+      { lane: 2, t0: 6, t1: 8, at: 4, cls: "req", label: "GET revenue" },
+      { lane: 3, t0: 8, t1: 9.5, at: 5, cls: "req", label: "api-2" },
+      { lane: 4, t0: 9.5, t1: 11, at: 6, cls: "req", label: "GET key" },
+      { lane: 4, t0: 11, t1: 12.5, at: 7, cls: "fail", label: "MISS" },
+      { lane: 5, t0: 12.5, t1: 15, at: 8, cls: "req", label: "SELECT sum" },
+      { lane: 5, t0: 15, t1: 16.5, at: 9, cls: "resp", label: "30 rows" },
+      { lane: 4, t0: 16.5, t1: 18, at: 10, cls: "write", label: "SET ttl 300" },
+      { lane: 3, t0: 18, t1: 19, at: 11, cls: "resp", label: "200 OK" },
+      { lane: 0, t0: 19, t1: 21, at: 12, cls: "resp", label: "tile 202 ms" },
+      { lane: 0, t0: 22, t1: 23, at: 13, cls: "req", label: "same GET" },
+      { lane: 4, t0: 23, t1: 24.2, at: 14, cls: "req", label: "GET key" },
+      { lane: 4, t0: 24.2, t1: 25.5, at: 15, cls: "hit", label: "HIT" },
+      { lane: 0, t0: 25.5, t1: 27, at: 16, cls: "resp", label: "tile 33 ms" }
+    ],
+    frames: [
+      { at: 0, note: "Time runs left to right, one lane per layer. Watch how far the first request travels, and how short the second one is." },
+      { at: 2, note: "DNS turns the name into an address. The answer is cached for 300 seconds, so repeat visitors skip this." },
+      { at: 5, note: "The load balancer picks one of three identical API servers (least connections)." },
+      { at: 7, note: "The cache is asked first and says MISS: nobody has asked for this tile in the last five minutes." },
+      { at: 9, note: "Only now does the request reach the database. This is the slow, expensive part." },
+      { at: 10, note: "The API stores the answer in the cache before replying, so the next person will not pay the cost." },
+      { at: 12, note: "The first analyst waits about 202 ms in total." },
+      { at: 15, note: "The second request stops at the cache lane. The database lane stays empty." },
+      { at: 16, note: "About 33 ms: six times faster, and the database did no work." }
+    ]
+  }];
+})();
+/* ===== CHARTS: compare tab (line chart with hover, responsibility grid, tables) ===== */
+(function () {
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var W = 640, H = 250, L = 40, R = 118, T = 14, B = 30;
+  function X(i, n) { return L + (W - L - R) * i / (n - 1); }
+  function Y(v, max) { return T + (H - T - B) * (1 - v / max); }
+
+  function line(E) {
+    var n = E.hours.length, max = 60, h = "";
+    h += "<div class='chart'><div class='ch-t'><b>" + esc(E.title) + "</b><span class='muted'>" + esc(E.sub) + "</span></div>";
+    h += "<div class='ch-leg'>" + E.series.map(function (s) { return "<span><i style='background:" + s.color + (s.dash ? ";background:repeating-linear-gradient(90deg," + s.color + " 0 6px,transparent 6px 9px)" : "") + "'></i>" + esc(s.name) + "</span>"; }).join("") + "<button class='ch-tv' data-tv>Table view</button></div>";
+    h += "<div class='ch-box'><svg class='ch' viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(E.title) + "'>";
+    [0, 15, 30, 45, 60].forEach(function (v) { var y = Y(v, max); h += "<line x1='" + L + "' x2='" + (W - R) + "' y1='" + y + "' y2='" + y + "' class='ch-grid'/><text x='" + (L - 6) + "' y='" + (y + 4) + "' text-anchor='end' class='ch-ax'>" + v + "k</text>"; });
+    [0, 6, 12, 18, 23].forEach(function (i) { h += "<text x='" + X(i, n) + "' y='" + (H - 10) + "' text-anchor='middle' class='ch-ax'>" + String(i).padStart(2, "0") + ":00</text>"; });
+    /* shortfall band: demand above fixed on-prem capacity */
+    var d = E.series[0].values, cap = E.series[1].values[0], pts = [];
+    d.forEach(function (v, i) { if (v > cap) pts.push(i); });
+    if (pts.length) {
+      var a = pts[0] - 0.5, b = pts[pts.length - 1] + 0.5;
+      h += "<rect x='" + X(a, n) + "' y='" + T + "' width='" + (X(b, n) - X(a, n)) + "' height='" + (H - T - B) + "' class='ch-short'/><text x='" + ((X(a, n) + X(b, n)) / 2) + "' y='" + (T + 12) + "' text-anchor='middle' class='ch-ax' style='fill:var(--red)'>ON-PREM SHORT</text>";
+    }
+    E.series.forEach(function (s) {
+      var p = s.values.map(function (v, i) { return (i ? "L" : "M") + X(i, n).toFixed(1) + "," + Y(v, max).toFixed(1); }).join("");
+      h += "<path d='" + p + "' fill='none' stroke='" + s.color + "' stroke-width='2' stroke-linejoin='round'" + (s.dash ? " stroke-dasharray='" + s.dash + "'" : "") + "/>";
+    });
+    var ends = E.series.map(function (s) { return { s: s, y: Y(s.values[n - 1], max) }; }).sort(function (p, q) { return p.y - q.y; });
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
+    ends.forEach(function (e) { h += "<text x='" + (W - R + 8) + "' y='" + (e.y + 4) + "' class='ch-lab'>" + esc(e.s.name) + "</text>"; });
+    h += "<line class='ch-x' x1='0' x2='0' y1='" + T + "' y2='" + (H - B) + "' visibility='hidden'/><g class='ch-dots'></g>";
+    h += "<rect class='ch-hit' x='" + L + "' y='" + T + "' width='" + (W - L - R) + "' height='" + (H - T - B) + "' fill='transparent'/></svg><div class='ch-tip' hidden></div></div>";
+    h += "<table class='ft ch-tab' hidden><tr><th>Hour</th>" + E.series.map(function (s) { return "<th>" + esc(s.name) + "</th>"; }).join("") + "</tr>" +
+      E.hours.map(function (hr, i) { return "<tr><td>" + String(hr).padStart(2, "0") + ":00</td>" + E.series.map(function (s) { return "<td>" + s.values[i] + "k</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+    h += "<p class='muted' style='margin:6px 0 0'><b>How to read it:</b> " + esc(E.read) + "</p></div>";
+    return h;
+  }
+
+  function grid(G) {
+    var lab = G.lab || { Y: "You", P: "Provider", S: "Shared" };
+    var h = "<div class='chart'><div class='ch-t'><b>" + esc(G.title || "Shared responsibility by service model") + "</b><span class='muted'>" + esc(G.sub || "Who manages each layer") + "</span></div><div class='ch-leg'>" + Object.keys(lab).map(function (k) { return "<span><i class='rg-" + k + "'></i>" + esc(lab[k]) + "</span>"; }).join("") + "</div>";
+    h += "<div class='tscroll'><table class='rgrid'><tr><th></th>" + G.cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+    G.layers.forEach(function (l, r) { h += "<tr><th>" + esc(l) + "</th>" + G.cells[r].map(function (c) { return "<td class='rg-" + c + "'>" + lab[c] + "</td>"; }).join("") + "</tr>"; });
+    return h + "</table></div><p class='muted' style='margin:6px 0 0'>" + esc(G.note) + "</p></div>";
+  }
+
+
+  /* horizontal bars on a log scale (values in ms), HTML so text stays readable on a phone */
+  function bars(B) {
+    var lo = -1, hi = 6, fmt = window.COURSE.fmtDur, ticks = ["0.1 ms", "1 ms", "10 ms", "100 ms", "1 s", "10 s", "100 s", "17 min"], L = B.linear, G = B.log;
+    if (G) { lo = G.lo; hi = G.hi; ticks = G.ticks; if (G.fmt) fmt = G.fmt; }
+    if (B.lo != null) lo = B.lo; if (B.hi != null) hi = B.hi; if (B.ticks) ticks = B.ticks;
+    if (B.fmt) fmt = B.fmt;
+    else if (B.unit) fmt = function (v) { var u = B.unit; if (u === "MB" && v >= 1000) { v = v / 1000; u = "GB"; } return (v >= 100 ? Math.round(v).toLocaleString("en-IN") : Math.round(v * 10) / 10) + " " + u; };
+    function pc(v) { return L ? Math.max(1, 100 * v / L.max) : Math.max(1, 100 * (Math.log10(Math.max(v, Math.pow(10, lo))) - lo) / (hi - lo)); }
+    if (L) { ticks = L.ticks; if (L.fmt) fmt = L.fmt; else if (!B.fmt && !B.unit) fmt = function (v) { return String(Math.round(v * 10) / 10); }; }
+    var h = "<div class='chart'><div class='ch-t'><b>" + esc(B.title) + "</b><span class='muted'>" + esc(B.sub) + "</span></div>";
+    h += "<div class='ch-leg'>" + B.series.map(function (s) { return "<span><i style='background:" + s[1] + "'></i>" + esc(s[0]) + "</span>"; }).join("") + "<button class='ch-tv' data-tvb>Table view</button></div>";
+    h += "<div class='hb' role='img' aria-label='" + esc(B.title) + "'><div class='hb-grid'>" + ticks.map(function (t, i) { return "<i style='left:" + (100 * i / (ticks.length - 1)) + "%'></i>"; }).join("") + "</div>";
+    B.groups.forEach(function (g) {
+      h += "<div class='hb-g'>" + esc(g.label) + "</div>";
+      g.values.forEach(function (v, i) {
+        var s = B.series[i] || B.series[0], w = pc(v), lab = "<b>" + esc(fmt(v)) + "</b>";
+        h += "<div class='hb-r' title='" + esc(s[0] + ": " + fmt(v)) + "'><span class='hb-b' style='width:" + w + "%;background:" + s[1] + "'></span>" +
+          (w > 80 ? "<span class='hb-l in'>" + lab + "</span>" : "<span class='hb-l' style='left:calc(" + w + "% + 6px)'>" + lab + "</span>") + "</div>" +
+          (g.notes && g.notes[i] ? "<div class='hb-n'>" + esc(g.notes[i]) + "</div>" : "");
+      });
+    });
+    h += "<div class='hb-ax'>" + ticks.map(function (t, i) { return "<span style='left:" + (100 * i / (ticks.length - 1)) + "%'>" + t + "</span>"; }).join("") + "</div></div>";
+    h += "<div class='ch-tab' hidden><div class='tscroll'><table class='ft cmp'><tr><th>Case</th>" + B.series.map(function (s) { return "<th>" + esc(s[0]) + "</th>"; }).join("") + "</tr>" +
+      B.groups.map(function (g) { return "<tr><td><b>" + esc(g.label) + "</b></td>" + g.values.map(function (v, i) { return "<td>" + esc(fmt(v)) + (g.notes && g.notes[i] ? " (" + esc(g.notes[i]) + ")" : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div></div>";
+    return h + "<p class='muted' style='margin:6px 0 0'>" + esc(B.note) + "</p></div>";
+  }
+
+  function table(t) {
+    return "<h3>" + esc(t.title) + "</h3><div class='tscroll'><table class='ft cmp'><tr>" + t.head.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr>" +
+      t.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + esc(c) + "</td>" : "<td><b>" + esc(c) + "</b></td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+  }
+
+  window.CHARTS = {
+    compare: function (m) { var C = m.compare; return (C.bars ? C.bars.map(bars).join("") : "") + (C.elastic ? line(C.elastic) : "") + (C.grid ? grid(C.grid) : "") + C.tables.map(table).join(""); },
+    bind: function (root, m) {
+      Array.prototype.forEach.call(root.querySelectorAll("[data-tvb]"), function (b) {
+        b.onclick = function () { var t = b.closest(".chart").querySelector(".ch-tab"); t.hidden = !t.hidden; b.textContent = t.hidden ? "Table view" : "Hide table"; };
+      });
+      if (!m.compare.elastic) return;
+      var E = m.compare.elastic, n = E.hours.length, max = 60;
+      var svg = root.querySelector("svg.ch"), hit = svg.querySelector(".ch-hit"), xl = svg.querySelector(".ch-x"), dots = svg.querySelector(".ch-dots"), tip = root.querySelector(".ch-tip");
+      function show(evt) {
+        var r = svg.getBoundingClientRect(), x = (evt.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.round((x - L) / (W - L - R) * (n - 1))));
+        var px = X(i, n); xl.setAttribute("x1", px); xl.setAttribute("x2", px); xl.setAttribute("visibility", "visible");
+        dots.innerHTML = E.series.map(function (s) { return "<circle cx='" + px + "' cy='" + Y(s.values[i], max) + "' r='4' fill='" + s.color + "' stroke='var(--panel)' stroke-width='2'/>"; }).join("");
+        tip.hidden = false;
+        tip.innerHTML = "<b>" + String(i).padStart(2, "0") + ":00</b>" + E.series.map(function (s) { return "<div><i style='background:" + s.color + "'></i>" + esc(s.name) + " <b>" + s.values[i] + "k/s</b></div>"; }).join("");
+        var left = px * r.width / W; tip.style.left = Math.min(r.width - 170, Math.max(0, left + 12)) + "px";
+      }
+      hit.addEventListener("mousemove", show); hit.addEventListener("click", show);
+      hit.addEventListener("mouseleave", function () { tip.hidden = true; xl.setAttribute("visibility", "hidden"); dots.innerHTML = ""; });
+      var tv = root.querySelector("[data-tv]"), tab = root.querySelector(".ch-tab");
+      tv.onclick = function () { tab.hidden = !tab.hidden; tv.textContent = tab.hidden ? "Table view" : "Hide table"; };
+    }
+  };
+})();
+/* ===== SCENES: topic-specific visuals (cells+pointers, curve plot, swimlane, rows-through-stages) =====
+   A module opts in with M.viz = spec or [spec, spec]. Each spec has kind, frames[{at: stepNumber, ...state}].
+   The state at step n is every frame with at <= n merged in order (later wins). at:0 is the resting state.
+   M.vizFail = { failId: { panelIndex: [frames...] } } replaces the frames of those panels when that failure is selected. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var NSV = "http://www.w3.org/2000/svg";
+  var box = null, panels = [], built = "", RMq = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function stateAt(frames, n) { var s = {}; (frames || []).forEach(function (f) { if (f.at <= n) for (var k in f) if (k !== "at") s[k] = f[k]; }); return s; }
+  function head(spec, S, extra) {
+    var m = "<span class='vz-meter'>" + (S.meter ? "<b>" + esc(S.meter.value) + "</b> " + esc(S.meter.label) : "") + "</span>";
+    return "<div class='vz-h'><b>" + esc(spec.title || "") + "</b>" + (extra || "") + "<span class='sp'></span>" + m + "</div>";
+  }
+  function foot(S) { return "<div class='vz-n' aria-live='polite'>" + esc(S.note || "") + "</div>"; }
+
+  /* ---------- cells + pointers (arrays, linked lists, hash buckets, stacks, queues) ---------- */
+  var cells = {
+    key: function (spec, S) { return JSON.stringify([spec.cells, S.cells, spec.mode]); },
+    build: function (root, spec, S) {
+      var arr = S.cells || spec.cells, W = spec.w || (arr.length > 14 ? 44 : arr.length > 9 ? 54 : 66), G = spec.mode === "list" ? 34 : 6;
+      var base = spec.addr == null ? 1000 : spec.addr, stride = spec.stride || 8;
+      var h = head(spec, S) + "<div class='vz-body'><div class='cl-wrap' style='width:" + (arr.length * (W + G)) + "px'><i class='cl-win'></i><div class='cl-row'>";
+      arr.forEach(function (v, i) {
+        h += "<div class='cl-c' data-i='" + i + "' style='width:" + W + "px;margin-right:" + G + "px'>" +
+          (spec.mode === "list" ? "<span class='cl-ad'>" + esc(spec.names ? spec.names[i] : "node " + i) + "</span>" : "<span class='cl-ad'>" + (spec.noaddr ? "" : "0x" + (base + i * stride).toString(16)) + "</span>") +
+          "<span class='cl-v'>" + esc(v) + "</span>" +
+          (spec.mode === "list" ? "<span class='cl-nx' data-nx='" + i + "'>" + (i < arr.length - 1 ? "next →" : "next → null") + "</span>" : "") +
+          "<span class='cl-i'>" + (spec.mode === "list" ? "" : "[" + i + "]") + "</span><span class='cl-ch'></span></div>";
+      });
+      h += "</div><div class='cl-ptrs'></div></div></div>" + foot(S);
+      root.innerHTML = h; root._W = W; root._G = G;
+    },
+    paint: function (root, spec, S) {
+      var W = root._W, G = root._G, arr = S.cells || spec.cells, mark = S.mark || {}, chains = S.chains || {}, cut = S.cut || [];
+      root.querySelectorAll(".cl-c").forEach(function (c) {
+        var i = +c.dataset.i; c.className = "cl-c" + (mark[i] ? " " + mark[i] : ""); c.querySelector(".cl-v").textContent = arr[i] == null ? "" : arr[i];
+        var ch = c.querySelector(".cl-ch"); ch.innerHTML = (chains[i] || []).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("");
+      });
+      root.querySelectorAll(".cl-nx").forEach(function (n) { n.classList.toggle("cut", cut.indexOf(+n.dataset.nx) >= 0); });
+      var win = root.querySelector(".cl-win");
+      if (S.win) { win.style.opacity = 1; win.style.width = ((S.win[1] - S.win[0] + 1) * (W + G) - G + 8) + "px"; win.style.transform = "translateX(" + (S.win[0] * (W + G) - 4) + "px)"; }
+      else win.style.opacity = 0;
+      var pr = root.querySelector(".cl-ptrs"), ptr = S.ptr || {}, names = Object.keys(ptr), at = {};
+      names.forEach(function (k) { (at[ptr[k]] = at[ptr[k]] || []).push(k); });
+      names.forEach(function (k) {
+        var e = pr.querySelector("[data-p='" + k + "']");
+        if (!e) { e = document.createElement("div"); e.className = "cl-p"; e.dataset.p = k; e.innerHTML = "<span>▲</span><b>" + esc(k) + "</b>"; pr.appendChild(e); }
+        var idx = ptr[k], stack = at[idx].indexOf(k);
+        e.style.opacity = idx == null || idx < 0 || idx >= arr.length ? 0 : 1;
+        e.style.transform = "translate(" + (idx * (W + G) + W / 2 - 18 + (stack - (at[idx].length - 1) / 2) * 40) + "px,0)";
+      });
+      pr.querySelectorAll(".cl-p").forEach(function (e) { if (names.indexOf(e.dataset.p) < 0) e.style.opacity = 0; });
+      root.querySelector(".vz-n").textContent = S.note || "";
+      var mt = root.querySelector(".vz-meter"); if (mt) mt.innerHTML = S.meter ? "<b>" + esc(S.meter.value) + "</b> " + esc(S.meter.label) : "";
+    }
+  };
+
+  /* ---------- curve plot (cost vs size, latency vs load, any f(n)) ---------- */
+  var FN = { "1": function () { return 1; }, logn: function (n) { return Math.log2(Math.max(n, 1)); }, n: function (n) { return n; }, nlogn: function (n) { return n * Math.log2(Math.max(n, 1)); }, n2: function (n) { return n * n; }, n3: function (n) { return n * n * n; }, "2n": function (n) { return Math.pow(2, n); }, sqrtn: function (n) { return Math.sqrt(n); } };
+  var curve = {
+    key: function (spec) { return JSON.stringify([spec.series, spec.xmax, spec.ymax, spec.log]); },
+    build: function (root, spec, S) {
+      var Wd = 560, Ht = 185, L = 46, B = 30, R = 14, T = 12, pw = Wd - L - R, ph = Ht - T - B, xm = spec.xmax, ym = spec.ymax;
+      function X(x) { return L + pw * x / xm; }
+      function Y(y) { var v = spec.log ? Math.log10(Math.max(y, 1)) / Math.log10(ym) : y / ym; return T + ph * (1 - Math.min(1.04, Math.max(0, v))); }
+      var h = head(spec, S) + "<div class='vz-body'><svg viewBox='0 0 " + Wd + " " + Ht + "' class='cv' role='img' aria-label='" + esc(spec.title) + "'>";
+      for (var g = 0; g <= 4; g++) { var yy = T + ph * g / 4; h += "<line x1='" + L + "' x2='" + (Wd - R) + "' y1='" + yy + "' y2='" + yy + "' class='cv-g'/>"; }
+      for (var t = 0; t <= 4; t++) { var xx = L + pw * t / 4; h += "<text x='" + xx + "' y='" + (Ht - 12) + "' class='cv-t' text-anchor='middle'>" + esc((spec.xfmt ? spec.xfmt(xm * t / 4) : Math.round(xm * t / 4))) + "</text>"; }
+      h += "<text x='" + (L + pw / 2) + "' y='" + (Ht - 1) + "' class='cv-l' text-anchor='middle'>" + esc(spec.xLabel || "n") + "</text><text x='10' y='" + (T + ph / 2) + "' class='cv-l' transform='rotate(-90 10 " + (T + ph / 2) + ")' text-anchor='middle'>" + esc(spec.yLabel || "work") + "</text>";
+      spec.series.forEach(function (s, k) {
+        var pts = [], N = 80; for (var i = 0; i <= N; i++) { var x = xm * i / N, y = Array.isArray(s.f) ? null : (FN[s.f] || FN.n)(x) * (s.k || 1); if (y != null) pts.push(X(x).toFixed(1) + "," + Y(y).toFixed(1)); }
+        if (Array.isArray(s.f)) pts = s.f.map(function (p) { return X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1); });
+        h += "<polyline data-s='" + k + "' class='cv-p' points='" + pts.join(" ") + "' style='stroke:" + s.color + "' clip-path='url(#cvc)'/>";
+      });
+      h += "<clipPath id='cvc'><rect x='" + L + "' y='" + (T - 2) + "' width='" + pw + "' height='" + (ph + 4) + "'/></clipPath>";
+      h += "<g class='cv-m'><line y1='" + T + "' y2='" + (T + ph) + "' class='cv-mk'/>" + spec.series.map(function (s, k) { return "<circle data-d='" + k + "' r='5' style='fill:" + s.color + "'/>"; }).join("") + "</g></svg>";
+      h += "<div class='cv-leg'>" + spec.series.map(function (s, k) { return "<span data-l='" + k + "'><i style='background:" + s.color + "'></i>" + esc(s.name) + " <b></b></span>"; }).join("") + "</div></div>" + foot(S);
+      root.innerHTML = h; root._X = X; root._Y = Y;
+    },
+    paint: function (root, spec, S) {
+      var n = S.n == null ? 0 : S.n, X = root._X, Y = root._Y, show = S.show;
+      root.querySelector(".cv-m").style.transform = "translateX(" + (X(n) - X(0)) + "px)";
+      root.querySelector(".cv-mk").setAttribute("x1", X(0)); root.querySelector(".cv-mk").setAttribute("x2", X(0));
+      spec.series.forEach(function (s, k) {
+        var on = !show || show.indexOf(s.name) >= 0, v = Array.isArray(s.f) ? null : (FN[s.f] || FN.n)(n) * (s.k || 1);
+        var p = root.querySelector("[data-s='" + k + "']"), d = root.querySelector("[data-d='" + k + "']"), l = root.querySelector("[data-l='" + k + "'] b");
+        p.style.opacity = on ? 1 : 0.12; d.style.opacity = on ? 1 : 0;
+        if (v != null) { d.setAttribute("cx", X(0)); d.setAttribute("cy", 0); d.style.transform = "translate(0," + Y(v) + "px)"; l.textContent = on ? (spec.vfmt ? spec.vfmt(v, n) : v < 10 ? Math.round(v * 10) / 10 : Math.round(v).toLocaleString("en-IN")) : ""; }
+      });
+      root.querySelector(".vz-n").textContent = S.note || "";
+      var mt = root.querySelector(".vz-meter"); if (mt) mt.innerHTML = S.meter ? "<b>" + esc(S.meter.value) + "</b> " + esc(S.meter.label) : "";
+    }
+  };
+
+  /* ---------- swimlane (who does what, when: pipelines, queues, concurrency, CI/CD) ---------- */
+  var lane = {
+    key: function (spec) { return JSON.stringify([spec.lanes, spec.events, spec.tmax]); },
+    build: function (root, spec, S) {
+      var h = head(spec, S) + "<div class='vz-body'><div class='sl'" + (spec.minw ? " style='min-width:" + spec.minw + "px'" : "") + ">";
+      h += "<div class='sl-ax'><span></span><div>" + [0, 1, 2, 3, 4].map(function (i) { return "<i style='left:" + i * 25 + "%'>" + esc((spec.tfmt ? spec.tfmt(spec.tmax * i / 4) : Math.round(spec.tmax * i / 4))) + "</i>"; }).join("") + "</div></div>";
+      spec.lanes.forEach(function (ln, li) {
+        h += "<div class='sl-r'><span class='sl-n'>" + esc(ln) + "</span><div class='sl-t'>";
+        spec.events.forEach(function (e, ei) { if (e.lane === li) h += "<div class='sl-e " + (e.cls || "req") + "' data-e='" + ei + "' style='left:" + (100 * e.t0 / spec.tmax) + "%;width:" + Math.max(1.5, 100 * (e.t1 - e.t0) / spec.tmax) + "%' title='" + esc(e.label) + "'><span>" + esc(e.label) + "</span></div>"; });
+        h += "</div></div>";
+      });
+      h += "</div></div>" + foot(S); root.innerHTML = h;
+    },
+    paint: function (root, spec, S) {
+      var n = S._n, last = -1;
+      spec.events.forEach(function (e, ei) { if (e.at <= n) last = ei; });
+      spec.events.forEach(function (e, ei) {
+        var d = root.querySelector("[data-e='" + ei + "']"); if (!d) return;
+        d.classList.toggle("on", e.at <= n); d.classList.toggle("now", e.at === n);
+      });
+      root.querySelector(".vz-n").textContent = S.note || "";
+      var mt = root.querySelector(".vz-meter"); if (mt) mt.innerHTML = S.meter ? "<b>" + esc(S.meter.value) + "</b> " + esc(S.meter.label) : "";
+      var body = root.querySelector(".vz-body"), nowEl = root.querySelector(".sl-e.now");
+      if (body.scrollWidth > body.clientWidth + 4) {
+        var x = nowEl ? nowEl.getBoundingClientRect().left - body.getBoundingClientRect().left + body.scrollLeft : 0;
+        body.scrollTo({ left: nowEl ? Math.max(0, x - body.clientWidth / 2) : 0, behavior: RMq ? "auto" : "smooth" });
+      }
+    }
+  };
+
+  /* ---------- rows flowing through stages (pipelines, query plans, ETL, joins) ---------- */
+  var stages = {
+    key: function (spec) { return JSON.stringify([spec.stages, spec.rows]); },
+    build: function (root, spec, S) {
+      var ns = spec.stages.length, h = head(spec, S) + "<div class='vz-body'><div class='sg' style='--ns:" + (ns + 1) + "'>";
+      h += "<div class='sg-c'><b>Waiting</b><span class='sg-s'>" + esc(spec.waitNote || "source") + "</span></div>";
+      spec.stages.forEach(function (st, i) { h += "<div class='sg-c' data-c='" + i + "'><b>" + esc(st.name || st) + "</b><span class='sg-s'>" + esc(st.sub || "") + "</span><em class='sg-k'></em></div>"; });
+      h += "<div class='sg-rows'>" + spec.rows.map(function (r) { return "<div class='sg-r' data-r='" + esc(r.id) + "' title='" + esc(r.sub || "") + "'><b>" + esc(r.label) + "</b></div>"; }).join("") + "</div></div></div>" + foot(S);
+      root.innerHTML = h;
+    },
+    paint: function (root, spec, S) {
+      var pos = S.pos || {}, ns = spec.stages.length, cnt = {}, colW = 100 / (ns + 1), cls = S.cls || {}, drop = S.drop || [];
+      var tot = {}, ix = {}, mx = 0;
+      spec.rows.forEach(function (r) { var c0 = (pos[r.id] == null ? -1 : pos[r.id]) + 1; tot[c0] = (tot[c0] || 0) + 1; });
+      spec.rows.forEach(function (r) {
+        var p = pos[r.id] == null ? -1 : pos[r.id], col = p + 1; cnt[col] = (cnt[col] || 0);
+        var two = tot[col] > 12, k = ix[col] || 0, e = root.querySelector("[data-r='" + r.id + "']"), dropped = drop.indexOf(r.id) >= 0;
+        var row = two ? Math.floor(k / 2) : k, sub = two ? k % 2 : 0; mx = Math.max(mx, row + 1);
+        e.style.left = "calc(" + (col * colW) + "% + " + (8 + sub * 50) + "%/" + (ns + 1) + ")"; e.style.left = "calc(" + (col * colW + (two ? sub * colW / 2 : 0)) + "% + 8px)";
+        e.style.width = two ? "calc(" + (colW / 2) + "% - 12px)" : "";
+        e.style.transform = "translateY(" + (row * 22) + "px)";
+        e.style.opacity = (S.hide || []).indexOf(r.id) >= 0 ? 0 : ""; e.className = "sg-r" + (cls[r.id] ? " " + cls[r.id] : "") + (dropped ? " drop" : "") + (p >= ns ? " done" : "");
+        if (S.label && S.label[r.id] != null) e.querySelector("b").textContent = S.label[r.id]; else e.querySelector("b").textContent = r.label;
+        ix[col] = k + 1; cnt[col]++;
+      });
+      root.querySelector(".sg").style.setProperty("--sgh", (mx * 22 + 90) + "px");
+      root.querySelectorAll("[data-c]").forEach(function (c) { var i = +c.dataset.c; c.querySelector(".sg-k").textContent = (cnt[i + 1] || 0) + " row" + ((cnt[i + 1] || 0) === 1 ? "" : "s"); c.classList.toggle("act", S.at != null && S.at === i); });
+      root.querySelector(".vz-n").textContent = S.note || "";
+      var mt = root.querySelector(".vz-meter"); if (mt) mt.innerHTML = S.meter ? "<b>" + esc(S.meter.value) + "</b> " + esc(S.meter.label) : "";
+    }
+  };
+  var KINDS = { cells: cells, curve: curve, lane: lane, stages: stages };
+
+  function ensure(st) {
+    var specs = [].concat(st.mod.viz || []); if (!specs.length) return false;
+    if (!box) {
+      box = document.createElement("div"); box.id = "vizbox"; box.className = "vz"; $("stage").appendChild(box);
+      var seg = $("vArch").parentNode, b = document.createElement("button"); b.id = "vViz"; b.textContent = "Visual"; b.setAttribute("aria-pressed", "true"); seg.insertBefore(b, seg.firstChild);
+      function sync() { setTimeout(function () { box.hidden = st.view !== "viz"; var mn = $("main"); if (mn) mn.classList.toggle("vzmode", !box.hidden); b.setAttribute("aria-pressed", st.view === "viz"); }, 0); }
+      b.addEventListener("click", function () { st.view = "viz"; $("vArch").setAttribute("aria-pressed", false); $("vSeq").setAttribute("aria-pressed", false); if (st.go) { /* keep step */ } sync(); window.VIZ.paint(st); });
+      $("vArch").addEventListener("click", sync); $("vSeq").addEventListener("click", sync);
+    }
+    return specs;
+  }
+  window.VIZ = {
+    init: function () {
+      var st = window.ST; if (!st || !st.mod.viz) return;
+      st.view = "viz"; $("vArch").setAttribute("aria-pressed", false); $("vSeq").setAttribute("aria-pressed", false);
+      ensure(st);
+    },
+    paint: function (st) {
+      var specs = ensure(st); if (!specs) return;
+      box.hidden = st.view !== "viz"; var mn = $("main"); if (mn) mn.classList.toggle("vzmode", !box.hidden); if (box.hidden) return;
+      var cur = st.steps[st.i], n = cur ? cur.n : 0, fv = st.mod.vizFail && st.mod.vizFail[st.fail];
+      var key = st.fail + "|" + specs.map(function (sp, k) { var S = stateAt((fv && fv[k]) || sp.frames, n); return KINDS[sp.kind].key(sp, S); }).join("#");
+      if (key !== built || panels.length !== specs.length) {
+        built = key; box.innerHTML = ""; panels = specs.map(function (sp) { var d = document.createElement("div"); d.className = "vz-p vz-" + sp.kind; box.appendChild(d); return d; });
+        specs.forEach(function (sp, k) { KINDS[sp.kind].build(panels[k], sp, stateAt((fv && fv[k]) || sp.frames, n)); });
+      }
+      specs.forEach(function (sp, k) {
+        var S = stateAt((fv && fv[k]) || sp.frames, n); S._n = n;
+        panels[k].style.display = S.gone ? "none" : "";
+        KINDS[sp.kind].paint(panels[k], sp, S);
+      });
+    }
+  };
+  window.addEventListener("DOMContentLoaded", function () { window.VIZ.init(); });
+})();
+/* ===== TEACH: opening card, predict, decode drawer, teach panel, search ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, C = window.COURSE;
+  var st, esc, PARTC = ["var(--primary)", "var(--c-resp)", "var(--c-write)", "var(--c-hit)"];
+  var T = window.TEACH = {};
+  var tab = "goal";
+
+  function quiz(q, idx, host, onDone) {
+    var h = "<div class='qz'><div><b>" + (idx != null ? (idx + 1) + ". " : "") + esc(q.question || q.q) + "</b></div>" +
+      q.options.map(function (o, i) { return "<button class='opt' data-i='" + i + "'>" + String.fromCharCode(65 + i) + ". " + esc(o) + "</button>"; }).join("") + "<div class='fbh'></div></div>";
+    var w = document.createElement("div"); w.innerHTML = h; host.appendChild(w);
+    w.querySelectorAll(".opt").forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.i, ok = i === q.answer;
+        w.querySelectorAll(".opt").forEach(function (x) { x.classList.remove("ok", "bad"); });
+        b.classList.add(ok ? "ok" : "bad"); w.querySelectorAll(".opt")[q.answer].classList.add("ok");
+        w.querySelector(".fbh").innerHTML = "<div class='fb'><b>" + (ok ? "Right." : "Not quite.") + "</b> " + esc(q.explain) + "</div>";
+        if (onDone) onDone(ok);
+      };
+    });
+  }
+
+  /* ---------- opening card ---------- */
+  T.opening = function () {
+    var m = st.mod, ov = $("ov"); ov.hidden = false; st.showPane("pScene");
+    ov.innerHTML = "<div class='card' role='dialog' aria-label='Module goal'><div class='up muted'>" + esc(m.label) + " · " + esc(m.duration) + "</div><h2>" + esc(m.title) + ": " + esc(m.subtitle) + "</h2>" +
+      "<p class='muted' style='margin:4px 0 0'>" + esc(m.scenario) + "</p>" + (m.fits ? "<p style='margin:8px 0 0'><b>Where it fits:</b> " + esc(m.fits) + "</p>" : "") + (C.tracker ? "<h3>Your progress tracker</h3><table class='ft'>" + C.tracker.rows.map(function (r) { return "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "<tr><th>Weak topics</th><td>" + esc(C.tracker.weak.join(" · ")) + "</td></tr></table>" : "") + "<h3>By the end you can</h3><ol>" + m.goal.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ol>" +
+      (m.recall ? "<h3>Spaced recall · from earlier modules</h3><p class='muted' style='margin:0 0 6px'>Answer from memory first. A miss gets a two-line re-teach in the feedback.</p><div id='rcq'></div>" : "") +
+      "<h3>Pre-check · 3 questions, no score kept</h3><div id='pcq'></div><div style='display:flex;gap:8px;margin-top:14px'><button class='play on' id='ovStart'>START THE SCENE ▶</button><button id='ovSkip'>Skip</button></div></div>";
+    if (m.recall) m.recall.forEach(function (q, i) { quiz(q, i, $("rcq")); });
+    m.preCheck.forEach(function (q, i) { quiz(q, i, $("pcq")); });
+    $("ovStart").onclick = function () { ov.hidden = true; st.store(st.startKey(m.id), 1); $("bPlay").click(); };
+    $("ovSkip").onclick = function () { ov.hidden = true; st.store(st.startKey(m.id), 1); };
+    $("ovStart").focus({ preventScroll: true }); ov.scrollTop = 0;
+  };
+
+  /* ---------- predict before reveal ---------- */
+  T.predict = function (s, cont) {
+    var ov = $("ov"); ov.hidden = false; st.showPane("pScene");
+    ov.innerHTML = "<div class='card' role='dialog' aria-label='Predict'><div class='up' style='color:var(--c-write)'>Predict before reveal · step " + s.n + "</div><h2>What happens next?</h2><div id='pq'></div>" +
+      "<div style='margin-top:12px;display:flex;gap:8px'><button id='pGo' class='on' disabled>CONTINUE ▶</button><button id='pSkip'>Show me</button></div></div>";
+    quiz(s.predict, null, $("pq"), function () { $("pGo").disabled = false; $("pGo").focus(); });
+    $("pGo").onclick = function () { ov.hidden = true; cont(); };
+    $("pSkip").onclick = function () { ov.hidden = true; cont(); };
+  };
+
+  T.upcoming = function (id) {
+    var r = C.roadmap.filter(function (x) { return x.id === id; })[0], ov = $("ov"); ov.hidden = false; st.showPane("pScene");
+    ov.innerHTML = "<div class='card'><div class='up muted'>Upcoming · " + r.n + "</div><h2>" + esc(r.title) + "</h2><p>" + esc(r.gist) + ".</p><p class='muted'>" + esc(C.upcomingNote) + "</p><button id='uClose'>Close</button></div>";
+    $("uClose").onclick = function () { ov.hidden = true; };
+  };
+
+  /* ---------- decode drawer ---------- */
+  T.decode = function (k) {
+    var s = st.steps[k]; if (!s) return; st.dec = k; st.showPane("pScene");
+    var d = s.decode || { parts: [{ name: "Step", share: 100, fields: [{ k: "Info", v: s.info, note: s.caption }] }], raw: s.info };
+    var bar = d.parts.map(function (p, i) { return "<div style='flex:" + p.share + ";background:" + PARTC[i % 4] + "'>" + esc(p.name) + "</div>"; }).join("");
+    var fields = d.parts.map(function (p, i) {
+      return "<div class='ph'><i style='background:" + PARTC[i % 4] + "'></i>" + esc(p.name) + "</div>" + p.fields.map(function (f) {
+        return "<div class='fld'><div class='k'>" + esc(f.k) + (f.example ? "<span class='eg' title='Illustrative value'>E.G.</span>" : "") + "</div><div class='v'>" + esc(f.v) + "</div><div class='n'>" + esc(f.note) + "</div></div>";
+      }).join("");
+    }).join("");
+    var dec = $("dec"); dec.hidden = false;
+    dec.innerHTML = "<div class='ptitle'>Decode · step " + s.n + " · <span class='ty'><i class='" + s.type + "' style='background:var(--c-" + s.type + ")'></i>" + st.TYPES[s.type] + "</span><span class='sp'></span>" +
+      "<button id='dPrev' aria-label='Previous step'>◀</button><button id='dNext' aria-label='Next step'>▶</button><button id='dX' aria-label='Close decode'>✕</button></div>" +
+      "<div style='padding:8px 12px 0'><b>" + esc(st.node(s.from).label) + " → " + esc(st.node(s.to).label) + "</b> · " + esc(s.info) + " · " + st.fmtMs(s.ms || 0) +
+      "<div class='muted'>" + esc(s.caption) + " <b>Why:</b> " + esc(s.why) + "</div></div>" +
+      "<div class='dbar' aria-hidden='true'>" + bar + "</div><div class='dbody'><div>" + fields + "</div><div><div class='ph'>Raw</div><pre>" + esc(d.raw) + "</pre></div></div>" +
+      "<div class='dleg'><span class='eg'>E.G.</span> marks an illustrative value, not a measured fact. Colour bands match the sections listed. ◀ ▶ move between steps, Esc closes.</div>";
+    $("dPrev").disabled = k <= 0; $("dNext").disabled = k >= st.steps.length - 1;
+    $("dPrev").onclick = function () { st.go(k - 1, true); };
+    $("dNext").onclick = function () { st.go(k + 1, true); };
+    $("dX").onclick = T.closeDecode;
+  };
+  T.closeDecode = function () { st.dec = null; $("dec").hidden = true; };
+  T.refresh = function () { if ($("teach").classList.contains("open")) teach(); };
+  T.closeAll = function () { T.closeDecode(); $("teach").classList.remove("open"); $("results").hidden = true; };
+
+  /* ---------- teach panel ---------- */
+  var ALLTABS = [["goal", "Goal"], ["companies", "Companies"], ["yours", "Your work"], ["methods", "Methods"], ["dates", "Dates"], ["talk", "IT + manager"], ["compare", "Charts + tables"], ["lab", "Hands-on"], ["practice", "Practice"], ["mistakes", "Mistakes"], ["interview", "Interview"], ["glossary", "Glossary"], ["videos", "Watch"], ["wrap", "Wrap-up"], ["quiz", "Quiz"], ["sources", "Sources"], ["track", "Tracker"], ["next", "Next"]];
+  function has(m, t) {
+    if (t === "videos") return true;
+    if (t === "companies" || t === "yours" || t === "compare" || t === "lab" || t === "quiz") return !!m[t];
+    if (t === "methods" || t === "dates" || t === "talk" || t === "sources") return !!(C.research && (t !== "methods" || C.research.methods));
+    if (t === "track") return !!C.tracker;
+    return true;
+  }
+  function vids(list) {
+    return list.map(function (v) {
+      return "<div class='ex'><div class='lv'>" + esc(v.when || "Watch") + "</div><b><a href='https://www.youtube.com/watch?v=" + esc(v.id) + (v.t ? "&t=" + esc(v.t) : "") + "' target='_blank' rel='noopener'>" + esc(v.title) + "</a></b> <span class='muted'>" + (v.ch ? "· " + esc(v.ch) : "") + (v.len ? " · " + esc(v.len) : "") + "</span>" +
+        "<div style='margin-top:4px'>" + esc(v.why) + "</div>" + (v.parts ? "<table class='ft' style='margin-top:6px'>" + v.parts.map(function (p) { return "<tr><th>" + esc(p[0]) + "</th><td>" + esc(p[1]) + "</td></tr>"; }).join("") + "</table>" : "") +
+        (v.watchFor ? "<div class='anal' style='margin-top:6px'><div class='up'>Watch for</div>" + esc(v.watchFor) + "</div>" : "") + (v.skip ? "<div class='muted' style='margin-top:4px'><b>Skip or skim:</b> " + esc(v.skip) + "</div>" : "") + "</div>";
+    }).join("");
+  }
+  function teach() {
+    var m = st.mod, b = $("tBody"), h = "";
+    $("tMod").textContent = m.label + " · " + m.title;
+    var TABS = ALLTABS.filter(function (t) { return has(m, t[0]); });
+    if (!TABS.some(function (t) { return t[0] === tab; })) tab = "goal";
+    $("tTabs").innerHTML = TABS.map(function (t) { return "<button data-t='" + t[0] + "' aria-pressed='" + (tab === t[0]) + "'>" + t[1] + "</button>"; }).join("");
+    $("tTabs").querySelectorAll("button").forEach(function (x) { x.onclick = function () { tab = x.dataset.t; teach(); }; });
+    if (tab === "goal") {
+      h = (m.fits ? "<h3>Where it fits</h3><p>" + esc(m.fits) + "</p>" : "") + "<h3>By the end you can</h3><ol>" + m.goal.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ol>" + (m.essential ? "<h3>Essential vs optional</h3><table class='ft'>" + m.essential.map(function (e) { return "<tr><th>" + esc(e[0]) + "</th><td>" + esc(e[1]) + "</td></tr>"; }).join("") + "</table>" : "") + "<h3>Pre-check</h3><div id='tpc'></div>";
+    } else if (tab === "videos") {
+      var hasV = (m.videos && m.videos.length) || (C.videos && C.videos.length);
+      var q = encodeURIComponent((C.title || "") + " " + (m.title || "")), q2 = encodeURIComponent((C.title || "") + " explained for beginners");
+      h = hasV ? "<p class='muted'>Your reference videos, mapped to this module. They add a second voice; the module stays the main lesson. Timestamps are from the video's own chapter list.</p>" + vids(m.videos || []) + (C.videos && C.videos !== m.videos ? "<h3>For later modules</h3>" + vids(C.videos) : "") : "<p class='muted'>No reference video is linked to this course yet. Paste a YouTube link in chat and it will be added here with what to watch for. Until then, these searches open YouTube.</p><div class='ex'><div class='lv'>Search</div><b><a href='https://www.youtube.com/results?search_query=" + q + "' target='_blank' rel='noopener'>" + esc((C.title || "") + " · " + (m.title || "")) + " ↗</a></b><div class='muted' style='margin-top:4px'>Use after you have played the scene once, so the video confirms what you saw instead of replacing it.</div></div><div class='ex'><div class='lv'>Search</div><b><a href='https://www.youtube.com/results?search_query=" + q2 + "' target='_blank' rel='noopener'>" + esc((C.title || "") + " explained for beginners") + " ↗</a></b></div>";
+    } else if (tab === "companies") {
+      h = "<p class='muted'>Real decisions by real companies. Read the PM lesson in each; that is the part interviewers probe.</p>" + m.companies.map(function (c) {
+        return "<div class='ex'><div class='lv'>" + esc(c.co) + " · " + esc(c.when) + "</div><div><b>What they did:</b> " + esc(c.what) + "</div><div style='margin-top:4px'><b>Why:</b> " + esc(c.why) + "</div><div class='reveal'><b>PM lesson:</b> " + esc(c.lesson) + "</div></div>";
+      }).join("");
+    } else if (tab === "yours") {
+      h = m.yours.map(function (y) { return "<div class='ex'><div class='lv'>" + esc(y.tag) + "</div><b>" + esc(y.title) + "</b><div style='margin-top:4px'>" + esc(y.text) + "</div></div>"; }).join("");
+    } else if (tab === "methods") {
+      var R = C.research;
+      h = "<p class='muted'>" + esc(R.methodsLead) + "</p><div class='tw'><table class='ft mt'><thead><tr><th>Method</th><th>Auth</th><th>Permissions model</th><th>Limits</th><th>Best use</th><th>Needs IT?</th></tr></thead><tbody>" + R.methods.map(function (x) {
+        return "<tr><th>" + (x.url ? "<a href='" + esc(x.url) + "' target='_blank' rel='noopener'>" + esc(x.name) + "</a>" : esc(x.name)) + "<div class='muted' style='font-weight:400'>" + esc(x.verdict) + "</div></th><td>" + esc(x.auth) + "</td><td>" + esc(x.perm) + "</td><td>" + esc(x.limits) + "</td><td>" + esc(x.best) + "</td><td>" + esc(x.it) + "</td></tr>";
+      }).join("") + "</tbody></table></div><p class='muted'>" + esc(R.methodsNote) + "</p>";
+    } else if (tab === "dates") {
+      var R2 = C.research;
+      h = "<h3>Dates that matter</h3><table class='ft'>" + R2.dates.map(function (d) { return "<tr><th>" + esc(d.when) + "</th><td>" + esc(d.what) + " <a href='" + esc(d.url) + "' target='_blank' rel='noopener'>" + esc(d.src) + "</a></td></tr>"; }).join("") + "</table>" +
+        "<h3>RBAC for Applications in four facts</h3><ol>" + R2.rbac.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>";
+    } else if (tab === "talk") {
+      h = C.research.talk.map(function (t) { return "<div class='ex'><div class='lv'>" + esc(t.who) + "</div><b>" + esc(t.title) + "</b><div class='anal' style='margin-top:6px'>" + esc(t.say) + "</div>" + (t.ask ? "<ul>" + t.ask.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul>" : "") + "</div>"; }).join("");
+    } else if (tab === "sources") {
+      var R3 = C.research;
+      h = "<h3>What I am not sure of</h3><ul>" + R3.unsure.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + "</ul><h3>Sources · opened " + esc(R3.asOf) + "</h3><ul>" +
+        R3.sources.map(function (x) { return "<li><a href='" + esc(x[1]) + "' target='_blank' rel='noopener'>" + esc(x[0]) + "</a> <span class='muted'>" + esc(x[2]) + "</span></li>"; }).join("") + "</ul>";
+    } else if (tab === "compare") {
+      h = window.CHARTS.compare(m);
+    } else if (tab === "lab") {
+      var L = m.lab;
+      h = "<h3>" + esc(L.title) + "</h3><p class='muted'>" + esc(L.time) + "</p><p>" + esc(L.intro) + "</p>" + L.steps.map(function (x, i) {
+        return "<div class='ex'><div class='lv'>Step " + (i + 1) + "</div><b>" + esc(x.t) + "</b><div style='margin-top:4px'>" + esc(x.body) + "</div>" + (x.code ? "<pre>" + esc(x.code) + "</pre>" : "") + (x.out ? "<div class='up muted' style='margin-top:6px'>Expected output</div><pre>" + esc(x.out) + "</pre>" : "") + (x.fix ? "<div class='trbl' style='margin-top:8px;border-left:3px solid var(--c-write);padding:6px 10px;white-space:pre-line'><b style='color:var(--c-write)'>Setup and troubleshooting</b>\n" + esc(x.fix) + "</div>" : "") + "</div>";
+      }).join("") + "<div class='anal'><div class='up'>When you finish</div>" + esc(L.done) + "</div>";
+    } else if (tab === "quiz") {
+      h = "<h3>Checkpoint quiz · " + m.quiz.items.length + " questions</h3><p class='muted'>One try per question counts. " + m.quiz.pass + " or more correct means you are ready for \"next\". Fewer, and I re-teach the weak part first.</p><div id='cq'></div><div id='cqs' class='anal' style='margin-top:10px'>Score: 0 of " + m.quiz.items.length + " answered</div>";
+    } else if (tab === "track") {
+      var T2 = C.tracker;
+      h = "<h3>Progress tracker</h3><table class='ft'>" + T2.rows.map(function (r) { return "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table><h3>Weak spots so far</h3><ul>" + T2.weak.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul><p class='muted'>" + esc(T2.note) + "</p>";
+    } else if (tab === "practice") {
+      h = "<p class='muted'>Write your answer first. Hints open one at a time, then the solution, then why it matters.</p>" + m.practice.map(function (p, i) {
+        return "<div class='ex'><div class='lv'>" + esc(p.level) + "</div><div>" + esc(p.task) + "</div><textarea id='pa" + i + "' aria-label='Your answer'></textarea>" +
+          "<button data-x='" + i + "'>Hint 1</button><div id='px" + i + "'></div></div>";
+      }).join("");
+    } else if (tab === "mistakes") {
+      h = "<h3>Common mistakes</h3>" + m.mistakes.map(function (x) { return "<div class='ex'><b>" + esc(x.m) + "</b><div class='muted'>" + esc(x.fix) + "</div></div>"; }).join("") +
+        "<h3>Daily-work problems</h3>" + (m.daily || []).map(function (x) { return "<div class='ex'><b>" + esc(x.p) + "</b><div class='muted'>" + esc(x.fix) + "</div></div>"; }).join("") + "<h3>Trade-offs</h3><ul>" + m.tradeoffs.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+    } else if (tab === "interview") {
+      h = "<h3>60-second spoken answer</h3><div class='anal'>" + esc(m.spoken60) + "</div><h3>Questions</h3>" + m.interview.map(function (q, i) {
+        return "<div class='ex'><b>" + (i + 1) + ". " + esc(q.q) + "</b><div><button data-iv='" + i + "' style='margin-top:6px'>Show model answer</button></div><div id='iv" + i + "' hidden><div class='reveal'>" + esc(q.a) +
+          "</div><div style='margin-top:6px'><b>Follow-up:</b> " + esc(q.followUp) + "</div>" + (q.trap ? "<div style='margin-top:6px;color:var(--red)'>" + esc(q.trap) + "</div>" : "") + "</div></div>";
+      }).join("");
+    } else if (tab === "glossary") {
+      h = "<dl class='gl'>" + m.glossary.map(function (g) { return "<dt id='g-" + esc(g.term.replace(/\W+/g, "")) + "'>" + esc(g.term) + "</dt><dd><b style='color:var(--text)'>" + esc(g.plain) + "</b> " + esc(g.formal) + " <i>E.g. " + esc(g.example) + "</i></dd>"; }).join("") + "</dl>";
+    } else if (tab === "wrap") {
+      h = "<h3>Summary</h3><ol class='sum'>" + m.summary.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
+        "<h3>Flashcards · tap to flip</h3><div class='fc'>" + m.flashcards.map(function (c, i) { return "<button data-fc='" + i + "'>" + esc(c.q) + "</button>"; }).join("") + "</div>" +
+        "<h3>Cheat sheet</h3><pre>" + m.cheatsheet.map(esc).join("\n") + "</pre>" +
+        "<h3>Readiness checklist</h3><div class='chk'>" + m.checklist.map(function (c, i) { return "<label><input type='checkbox' id='ck" + i + "'><span><b>I can " + c.kind.toLowerCase() + ":</b> " + esc(c.text) + "</span></label>"; }).join("") + "</div>" +
+        "<h3>Teach-back</h3><p class='muted'>" + esc(m.teachBack) + "</p>" +
+        (m.progressNote ? "<h3>Progress note · copy, fill in, paste back to me later</h3><pre id='pnote'>" + esc(m.progressNote) + "</pre><button id='pcopy' style='margin-bottom:10px'>Copy progress note</button><br>" : "") +
+        "<button id='markDone' class='" + (st.done[m.id] ? "on" : "") + "'>" + (st.done[m.id] ? "✓ " + m.label + " finished" : "Mark " + m.label + " finished") + "</button>";
+    } else if (tab === "next") {
+      h = "<h3>Next · " + esc(m.next.label) + "</h3><p><b>" + esc(m.next.title) + ".</b> " + esc(m.next.text) + "</p><p class='muted'>" + esc(m.next.how) + "</p><h3>Course roadmap</h3><ol class='plain'>" +
+        C.roadmap.map(function (r) { return "<li><span class='no'>" + esc(r.n) + "</span> <b>" + esc(r.title) + "</b> <span class='muted'>· " + esc(r.gist) + "</span></li>"; }).join("") + "</ol>";
+    }
+    b.innerHTML = h;
+    if (tab === "goal") m.preCheck.forEach(function (q, i) { quiz(q, i, $("tpc")); });
+    if (tab === "compare") window.CHARTS.bind(b, m);
+    if (tab === "quiz") {
+      var got = {}, n = m.quiz.items.length;
+      m.quiz.items.forEach(function (q, i) {
+        quiz(q, i, $("cq"), function (ok) {
+          if (got[i] == null) got[i] = ok;
+          var a = Object.keys(got).length, c = Object.keys(got).filter(function (k) { return got[k]; }).length;
+          var msg = "Score: " + c + " of " + n + (a < n ? " (" + a + " answered)" : "");
+          if (a === n) { msg += c >= m.quiz.pass ? ". Ready. Tell me your score in chat and say \"next\"." : ". Weak spot found. Tell me your score in chat and I will re-teach before we move on."; st.store("quiz-" + m.id, c); }
+          $("cqs").textContent = msg;
+        });
+      });
+    }
+    b.querySelectorAll("[data-x]").forEach(function (btn) {
+      var stage = 0, i = +btn.dataset.x, p = m.practice[i];
+      btn.onclick = function () {
+        var ans = $("pa" + i);
+        if (stage === 2 && ans && ans.value.trim().length < 15) { $("px" + i).insertAdjacentHTML("beforeend", "<div class='reveal' style='color:var(--c-write)'>Write your own attempt in the box first (a sentence or two), then the solution opens.</div>"); return; }
+        var out = $("px" + i), seq = [["Hint 1", p.hint1], ["Hint 2", p.hint2], ["Solution", p.solution], ["Why", p.why]];
+        out.innerHTML += "<div class='reveal'><b>" + seq[stage][0] + ":</b> " + esc(seq[stage][1]) + "</div>";
+        stage++; if (stage < 4) btn.textContent = seq[stage][0] === "Solution" ? "Show solution" : seq[stage][0]; else btn.hidden = true;
+      };
+    });
+    b.querySelectorAll("[data-iv]").forEach(function (btn) { btn.onclick = function () { var d = $("iv" + btn.dataset.iv); d.hidden = !d.hidden; btn.textContent = d.hidden ? "Show model answer" : "Hide model answer"; }; });
+    b.querySelectorAll("[data-fc]").forEach(function (btn) {
+      var c = m.flashcards[+btn.dataset.fc], f = false;
+      btn.onclick = function () { f = !f; btn.textContent = f ? c.a : c.q; btn.classList.toggle("flip", f); };
+    });
+    var ck = st.store("chk") || {};
+    m.checklist.forEach(function (c, i) { var x = $("ck" + i); if (!x) return; x.checked = !!ck[i]; x.onchange = function () { ck[i] = x.checked; st.store("chk", ck); }; });
+    if ($("pcopy")) $("pcopy").onclick = function () { var b = this, t = $("pnote").textContent; function ok() { b.textContent = "Copied"; } try { navigator.clipboard.writeText(t).then(ok, function () { b.textContent = "Select the text above and copy"; }); } catch (e) { b.textContent = "Select the text above and copy"; } };
+    if ($("markDone")) $("markDone").onclick = function () { st.done[m.id] = !st.done[m.id]; st.store("done", st.done); st.catalog(); teach(); };
+  }
+  T.openTeach = function (t) { if (t) tab = t; teach(); $("teach").classList.add("open"); };
+
+  /* ---------- search ---------- */
+  function search() {
+    var q = $("q").value.trim().toLowerCase(), r = $("results");
+    if (q.length < 2) { r.hidden = true; return; }
+    var hits = [];
+    st.steps.forEach(function (s, k) { if ((s.info + " " + s.caption + " " + s.why).toLowerCase().indexOf(q) >= 0) hits.push({ t: "Step " + s.n, d: s.info, go: function () { st.go(k, true); } }); });
+    st.mod.glossary.forEach(function (g) { if ((g.term + " " + g.plain).toLowerCase().indexOf(q) >= 0) hits.push({ t: "Term", d: g.term + ": " + g.plain, go: function () { T.openTeach("glossary"); } }); });
+    C.roadmap.forEach(function (m) { if ((m.title + " " + m.gist).toLowerCase().indexOf(q) >= 0) hits.push({ t: (C.unit || "Module") + " " + m.n, d: m.title, go: function () { if (!C.modules[m.id]) T.upcoming(m.id); } }); });
+    r.innerHTML = hits.length ? "" : "<div style='padding:8px' class='muted'>" + esc(C.searchHint) + "</div>";
+    hits.slice(0, 12).forEach(function (h) {
+      var b = document.createElement("button"); b.innerHTML = "<span class='up muted'>" + esc(h.t) + "</span> " + esc(h.d);
+      b.onclick = function () { r.hidden = true; $("q").value = ""; h.go(); }; r.appendChild(b);
+    });
+    r.hidden = false;
+  }
+
+  T.init = function () {
+    st = window.ST; esc = st.esc;
+    $("teachBtn").onclick = function () { var o = $("teach").classList.contains("open"); if (o) $("teach").classList.remove("open"); else T.openTeach(); };
+    $("tClose").onclick = function () { $("teach").classList.remove("open"); };
+    $("q").oninput = search;
+    $("q").onkeydown = function (e) { if (e.key === "Enter") { var f = $("results").querySelector("button"); if (f) f.click(); } };
+    document.addEventListener("click", function (e) { if (!e.target.closest(".search")) $("results").hidden = true; });
+    if (!st.store(st.startKey(st.mod.id))) T.opening();
+  };
+})();
+/* ===== ENGINE: state, scene, player, flow table, overview, catalog ===== */
+(function () {
+  var C = window.COURSE, $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TYPES = C.types;
+  var LAST = (function () { try { return JSON.parse(localStorage.getItem(C.storeKey + "last")); } catch (e) { return null; } })();
+  var st = window.ST = { mod: C.modules[LAST] || C.modules[C.current], fail: "none", i: -1, playing: false, speed: 1, view: "arch", depth: "simple",
+    layer: "all", load: 50, predicted: {}, dec: null, started: false, steps: [], anim: null, catTab: "all" };
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(C.storeKey + k)); localStorage.setItem(C.storeKey + k, JSON.stringify(v)); } catch (e) { return null; } }
+  st.done = store("done") || {};
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function node(id) { return st.mod.nodes.filter(function (n) { return n.id === id; })[0]; }
+  function dead(id) { var f = failure(); return f.killNode === id || (f.killNodes || []).indexOf(id) >= 0; }
+  function failure() { return st.mod.failures.filter(function (f) { return f.id === st.fail; })[0]; }
+  var fmtMs = C.fmtDur, fmtAt = C.fmtAt;
+
+  /* build effective steps for the chosen failure, then compute time stamps */
+  function buildSteps() {
+    var f = failure(), out = [];
+    st.mod.steps.forEach(function (s) {
+      var p = f.patch && f.patch.hasOwnProperty(s.n) ? f.patch[s.n] : undefined;
+      if (p === null) return;
+      function patched(q, keepPredict) {
+        var o = Object.assign({}, s, { deep: null, say: null }, keepPredict ? {} : { predict: null }, q, q.type === "fail" ? { predict: null } : {});
+        if (!q.decode) o.decode = { parts: [{ name: "In this variant", share: 100, fields: [
+          { k: "What happens", v: o.info, note: o.caption }, { k: "Why it matters", v: f.label, note: o.why }] }], raw: o.info + "\n\n" + o.caption };
+        if (!q.tip) o.tip = q.caption || s.tip;
+        return o;
+      }
+      if (Array.isArray(p)) p.forEach(function (q) { out.push(patched(q, false)); });
+      else if (p) out.push(patched(p, false));
+      else out.push(s);
+    });
+    var t = 0;
+    out.forEach(function (s) { if (s.at != null) t = Math.max(t, s.at); s.t = t; t += s.ms || 0; s.end = t; });
+    st.steps = out;
+  }
+
+  function startKey(id) { return id === "m1" || id === C.first ? "started" : "started-" + id; }
+  function setMod(id) {
+    if (!C.modules[id] || id === st.mod.id) return;
+    stopAnim(); setPlaying(false); st.busy = false; st.mod = C.modules[id]; st.fail = "none"; st.i = -1; st.predicted = {}; SEQ_ORDER = st.mod.seqOrder; store("last", id); st.catTab = groupOf(id);
+    window.TEACH.closeDecode(); wireMod(); drawScene(); catalog(); update(); window.TEACH.refresh();
+    if (!store(startKey(id))) window.TEACH.opening();
+  }
+  function wireMod() {
+    buildSteps();
+    $("fail").innerHTML = st.mod.failures.map(function (f) { return "<option value='" + f.id + "'>" + f.label + "</option>"; }).join("");
+    st.load = st.mod.load.start; $("load").value = st.load;
+    $("scTitle") && ($("scTitle").textContent = st.mod.label + " · " + st.mod.title);
+  }
+  function groupOf(id) { var r = C.roadmap.filter(function (x) { return x.id === id; })[0]; return r ? r.group : "all"; }
+  st.setMod = setMod; st.startKey = startKey;
+
+  /* ---------- scene ---------- */
+  var svg = $("svg"), gLinks, gAct, gNodes, gTok, gSeq, gInfo;
+  var SEQ_ORDER = st.mod.seqOrder;
+  function seqX(id) { var k = SEQ_ORDER.indexOf(id); return 56 + k * (768 / (SEQ_ORDER.length - 1)); }
+  function seqY(idx) { return 62 + idx * Math.min(24, 400 / Math.max(1, st.steps.length)); }
+  function pt(id, idx) { if (st.view === "seq") return { x: seqX(id), y: seqY(idx) }; var n = node(id); return { x: n.x, y: n.y }; }
+
+  function drawScene() {
+    svg.innerHTML = "";
+    gLinks = el("g", {}, svg); gAct = el("g", {}, svg); gSeq = el("g", {}, svg); gNodes = el("g", {}, svg); gTok = el("g", {}, svg); gInfo = el("g", {}, svg);
+    var f = failure(), lay = st.mod.layers[st.layer];
+    if (st.view === "arch") {
+      (st.mod.zones || []).forEach(function (z) {
+        var zd = f.killZone === z.id, g = el("g", { "class": "zone " + z.cls + (zd ? " zdead" : "") }, gLinks);
+        el("rect", { x: z.x, y: z.y, width: z.w, height: z.h }, g);
+        var t = el("text", { x: z.x + 8, y: z.y + 13 }, g); t.textContent = z.label + (zd ? " · DOWN" : "");
+      });
+      st.mod.links.forEach(function (l) { var a = node(l.from), b = node(l.to); el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, "class": "lnk" }, gLinks); });
+      st.mod.nodes.forEach(function (n) {
+        var g = el("g", { "class": "node" + (lay && lay.indexOf(n.id) < 0 ? " dim" : "") + (dead(n.id) ? " dead" : ""), transform: "translate(" + n.x + "," + n.y + ")" }, gNodes);
+        el("use", { href: "#sym-" + n.kind, x: -50, y: -50, width: 100, height: 100 }, g);
+        if (dead(n.id)) el("path", { d: "M-14,-14 L14,14 M14,-14 L-14,14", "class": "x" }, g);
+        var t = el("text", { y: 56, "text-anchor": "middle" }, g); t.textContent = n.label;
+        var s = el("text", { y: 71, "text-anchor": "middle", "class": "s" }, g); s.textContent = n.sub;
+        var u = el("g", { "class": "util", id: "u-" + n.id, transform: "translate(-34,78)" }, g);
+        el("rect", { "class": "b", width: 68, height: 4 }, u); el("rect", { "class": "f", width: 0, height: 4 }, u);
+        var ut = el("text", { x: 72, y: 5 }, u); ut.textContent = "";
+      });
+    } else {
+      SEQ_ORDER.forEach(function (id) {
+        var n = node(id), x = seqX(id), dim = lay && lay.indexOf(id) < 0;
+        var g = el("g", { "class": "node" + (dim ? " dim" : "") + (dead(id) ? " dead" : "") }, gNodes);
+        el("line", { x1: x, y1: 40, x2: x, y2: 535, stroke: "var(--ink)", "stroke-dasharray": "3 4", opacity: 0.5 }, g);
+        var bw = Math.min(124, 768 / (SEQ_ORDER.length - 1) - 8); el("rect", { x: x - bw / 2, y: 8, width: bw, height: 28, fill: "var(--panel)", stroke: dead(id) ? "var(--red)" : "var(--ink)" }, g);
+        var t = el("text", { x: x, y: 26, "text-anchor": "middle", style: "font-size:11px" }, g); t.textContent = n.short || n.label;
+      });
+    }
+    paint();
+  }
+
+  function paint() {
+    gAct.innerHTML = ""; gSeq.innerHTML = "";
+    var cur = st.steps[st.i];
+    if (st.view === "seq") {
+      st.steps.forEach(function (s, k) {
+        var a = seqX(s.from), b = seqX(s.to), y = seqY(k), col = "var(--c-" + s.type + ")", fut = k > st.i;
+        var g = el("g", { opacity: fut ? 0.28 : 1, style: "cursor:pointer" }, gSeq);
+        g.addEventListener("click", function () { go(k, true); });
+        el("line", { x1: a, y1: y, x2: b, y2: y, stroke: col, "stroke-width": k === st.i ? 3 : 1.5, "stroke-dasharray": s.type === "resp" || s.type === "hit" ? "5 3" : "" }, g);
+        var d = b > a ? -1 : 1; el("path", { d: "M" + b + "," + y + " l" + (7 * d) + ",-4 l0,8 z", fill: col }, g);
+        var tx = el("text", { x: (a + b) / 2, y: y - 4, "text-anchor": "middle", style: "font:10px var(--mono);fill:var(--text)" }, g);
+        var mx = Math.round(768 / (SEQ_ORDER.length - 1) / 5.6 * Math.max(1, Math.abs(SEQ_ORDER.indexOf(s.to) - SEQ_ORDER.indexOf(s.from)))); tx.textContent = s.n + ". " + (s.info.length > mx ? s.info.slice(0, mx - 1) + "…" : s.info);
+      });
+    } else if (cur) {
+      var a = node(cur.from), b = node(cur.to);
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, "class": "lnk act", stroke: "var(--c-" + cur.type + ")", style: "stroke:var(--c-" + cur.type + ")" }, gAct);
+    }
+    paintLoad();
+  }
+
+  /* ---------- load model ---------- */
+  function rps() { var L = st.mod.load; return Math.round(L.min * Math.pow(L.max / L.min, st.load / 100)); }
+  function paintLoad() {
+    var f = failure(), r = rps(), res = st.mod.loadModel(r, f), use = res.use, worst = null;
+    Object.keys(use).forEach(function (id) {
+      var u = use[id], g = document.getElementById("u-" + id);
+      if (u != null && (!worst || u > use[worst])) worst = id;
+      if (!g) return;
+      var fr = g.querySelector(".f"), tx = g.querySelector("text");
+      if (u == null) { fr.setAttribute("width", 0); tx.textContent = "down"; tx.style.fill = "var(--red)"; return; }
+      var col = u < 0.6 ? "var(--c-hit)" : u < 0.85 ? "var(--c-write)" : "var(--c-fail)";
+      fr.setAttribute("width", Math.min(68, 68 * u)); fr.setAttribute("fill", col);
+      tx.textContent = Math.round(u * 100) + "%"; tx.style.fill = u >= 0.85 ? "var(--red)" : "var(--muted)";
+    });
+    $("loadTxt").textContent = r.toLocaleString("en-IN") + " " + st.mod.load.unit;
+    gInfo.innerHTML = "";
+    if (st.view === "seq") return;
+    var ia = st.mod.infoAt || [14, 22], w = el("g", { transform: "translate(" + ia[0] + "," + ia[1] + ")" }, gInfo);
+    var l1 = el("text", { style: "font:11px var(--mono);fill:var(--muted);letter-spacing:.08em" }, w);
+    l1.textContent = res.line1 + (worst ? " · BUSIEST " + node(worst).label.toUpperCase() + " " + Math.round(use[worst] * 100) + "%" : "");
+    var l2 = el("text", { y: 16, style: "font:11px var(--mono);fill:" + (res.ok ? "var(--text)" : "var(--red)") }, w);
+    l2.textContent = res.line2;
+  }
+
+  /* ---------- token animation ---------- */
+  function animate(k, done) {
+    var s = st.steps[k]; gTok.innerHTML = "";
+    if (!s) return done();
+    if (st.view === "viz") { var w0 = performance.now(), wd = 460 / st.speed; (function w(now) { if (now - w0 < wd) st.anim = requestAnimationFrame(w); else { st.anim = null; done(); } })(w0); return; }
+    var A = pt(s.from, k), B = pt(s.to, k), col = "var(--c-" + s.type + ")";
+    var tok = el("g", { "class": "tok", style: "color:" + col }, gTok);
+    if (s.type === "write" || s.type === "fail") el("rect", { x: -6, y: -6, width: 12, height: 12, fill: col, transform: s.type === "fail" ? "rotate(45)" : "" }, tok);
+    else el("circle", { r: 7, fill: col }, tok);
+    if (st.view === "arch") el("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, "class": "lnk act", style: "stroke:" + col }, gAct);
+    var dur = Math.max(600, Math.min(1500, 600 + (s.ms || 0) * 60)) / st.speed;
+    if (RM) { tok.setAttribute("transform", "translate(" + B.x + "," + B.y + ")"); setTimeout(done, 200); return; }
+    var t0 = performance.now();
+    function fr(now) {
+      var p = Math.min(1, (now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      tok.setAttribute("transform", "translate(" + (A.x + (B.x - A.x) * e) + "," + (A.y + (B.y - A.y) * e) + ")");
+      if (p < 1) st.anim = requestAnimationFrame(fr); else { st.anim = null; done(); }
+    }
+    st.anim = requestAnimationFrame(fr);
+  }
+  function stopAnim() { if (st.anim) cancelAnimationFrame(st.anim); st.anim = null; st.busy = false; if (gTok) gTok.innerHTML = ""; }
+
+  /* ---------- player ---------- */
+  function setPlaying(p) { st.playing = p; $("bPlay").textContent = p ? "❚❚ PAUSE" : "▶ PLAY"; }
+  function stepFwd(auto) {
+    var k = st.i + 1;
+    if (k >= st.steps.length) { setPlaying(false); return; }
+    var s = st.steps[k];
+    if (s.predict && !st.predicted[s.n + st.fail]) { window.TEACH.predict(s, function () { st.predicted[s.n + st.fail] = 1; stepFwd(auto); }); return; }
+    st.busy = true;
+    animate(k, function () {
+      st.busy = false; st.i = k; update();
+      if (st.playing) setTimeout(function () { if (st.playing && !st.busy) stepFwd(true); }, 320 / st.speed);
+    });
+  }
+  function go(k, openDec) {
+    stopAnim(); setPlaying(false); st.busy = false; st.i = k; update();
+    if (openDec && k >= 0) window.TEACH.decode(k);
+  }
+  st.go = go; st.stepFwd = stepFwd;
+
+  /* ---------- caption ---------- */
+  function caption() {
+    var s = st.steps[st.i], f = failure();
+    $("capStep").textContent = s ? "Step " + s.n + " of " + st.steps[st.steps.length - 1].n + " · " + fmtAt(s.end) : (f.note ? "What breaks: " + f.label : "Ready · press Play");
+    var txt = s ? (st.depth === "simple" ? s.caption : st.depth === "detailed" ? s.deep || s.caption : s.say || s.caption) : (f.note || st.mod.scenario);
+    $("capTxt").innerHTML = (st.depth === "detailed" && s && s.deep ? "" : "") + esc(txt);
+    $("capWhy").innerHTML = "<b>Why:</b> " + esc(s ? s.why : st.mod.whyDefault);
+    var showFix = f.fix && s && (s.type === "fail" || st.i === st.steps.length - 1);
+    $("capFix").hidden = !showFix; if (showFix) $("capFix").innerHTML = "<b>" + esc(f.label) + ".</b> " + esc(f.fix);
+    else if (s && st.i === st.steps.length - 1 && st.mod.whatChanged) { $("capFix").hidden = false; $("capFix").innerHTML = "<b>End of flow.</b> " + esc(st.mod.whatChanged); }
+  }
+
+  /* ---------- flow table ---------- */
+  function flowTable() {
+    var lay = st.mod.layers[st.layer], tb = $("ftBody"); tb.innerHTML = "";
+    st.steps.forEach(function (s, k) {
+      var tr = document.createElement("tr");
+      var dim = lay && lay.indexOf(s.from) < 0 && lay.indexOf(s.to) < 0;
+      tr.className = (k === st.i ? "cur" : "") + (k > st.i || dim ? " fut" : "");
+      tr.tabIndex = 0; tr.dataset.k = k;
+      tr.innerHTML = "<td>" + s.n + "</td><td>" + fmtAt(s.t) + "</td><td>" + esc(node(s.from).label) + "</td><td>" + esc(node(s.to).label) +
+        "</td><td><span class='ty'><i class='" + s.type + "' style='background:var(--c-" + s.type + ")'></i>" + TYPES[s.type] + "</span></td><td class='info'>" + esc(s.info) + "</td><td>" + fmtMs(s.ms) + "</td>";
+      tr.addEventListener("click", function () { go(k, true); });
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter") go(k, true); });
+      tr.addEventListener("mouseenter", function (e) { tipShow(s.tip, e); });
+      tr.addEventListener("mousemove", tipMove); tr.addEventListener("mouseleave", tipHide);
+      tb.appendChild(tr);
+    });
+    var last = st.steps[st.steps.length - 1];
+    $("flowMeta").textContent = "· " + st.steps.length + " steps · " + (failure().note ? failure().label : "healthy") + " · ends " + fmtAt(last.end);
+    var cur = tb.querySelector("tr.cur"); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+  }
+  var tip = $("tip");
+  function tipShow(t, e) { if (!t || !matchMedia("(hover:hover)").matches) return; tip.textContent = t; tip.hidden = false; tipMove(e); }
+  function tipMove(e) { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + "px"; tip.style.top = (e.clientY - 34) + "px"; }
+  function tipHide() { tip.hidden = true; }
+
+  /* ---------- overview ---------- */
+  function overview() {
+    var m = st.mod, F = m.facts, h = "<div><div class='up muted'>" + esc(m.label) + " · " + esc(m.subtitle) + "</div><h2>" + esc(m.title) + "</h2></div>";
+    h += "<div class='seg' role='group' aria-label='Depth'>" + depthBtns() + "</div>";
+    h += "<p style='margin:0'>" + esc(m.overview[st.depth]) + "</p>";
+    if (st.depth === "simple") h += "<div class='anal'><div class='up'>Analogy</div>" + esc(m.analogy.text) + "<div class='muted' style='margin-top:6px'><b>Where it breaks:</b> " + esc(m.analogy.breaksWhen) + "</div></div>";
+    if (st.depth === "interview") h += "<div class='anal'><div class='up'>Trade-offs to name</div><ul style='margin:4px 0 0;padding-left:18px'>" + m.tradeoffs.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
+    h += "<div><div class='up muted'>Real-world scenario</div>" + esc(m.scenario) + "</div>";
+    h += "<table class='ft'>" + C.factLabels.map(function (l) { return [l[1], F[l[0]]]; })
+      .map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>";
+    h += "<button id='ovGoal'>Goal and pre-check</button>";
+    $("ovBody").innerHTML = h;
+    $("ovGoal").onclick = function () { window.TEACH.opening(); };
+    bindDepth($("ovBody"));
+  }
+  function depthBtns() { return ["simple", "detailed", "interview"].map(function (d) { return "<button data-d='" + d + "' aria-pressed='" + (st.depth === d) + "'>" + d + "</button>"; }).join(""); }
+  function bindDepth(root) { root.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { st.depth = b.dataset.d; update(); }; }); }
+
+  /* ---------- catalog ---------- */
+  function catalog() {
+    var groups = C.groups;
+    $("catTabs").innerHTML = groups.map(function (g) {
+      var c = C.roadmap.filter(function (r) { return g[0] === "all" || r.group === g[0]; }).length;
+      return "<button data-g='" + g[0] + "' aria-pressed='" + (st.catTab === g[0]) + "'>" + g[1] + " " + c + "</button>";
+    }).join("");
+    $("catTabs").querySelectorAll("button").forEach(function (b) { b.onclick = function () { st.catTab = b.dataset.g; catalog(); }; });
+    var built = Object.keys(C.modules).length;
+    $("catCount").textContent = built + " built · " + (C.roadmap.length - built) + " upcoming";
+    var h = "";
+    C.roadmap.filter(function (r) { return st.catTab === "all" || r.group === st.catTab; }).forEach(function (r) {
+      var cur = r.id === st.mod.id, done = st.done[r.id], built = !!C.modules[r.id];
+      h += "<div class='mod" + (cur ? " cur" : "") + "'><button class='modh' data-m='" + r.id + "'><span class='no'>" + String(r.n).padStart(2, "0") + "</span><span class='t'><b>" + esc(r.title) +
+        "</b><span>" + esc(r.gist) + "</span>" + (built ? "" : "<br><span class='badge'>Upcoming</span>") + "</span>" + "<span class='tick" + (done ? " done" : "") + "' aria-label='" + (done ? "finished" : "not finished") + "'>" + (done ? "✓" : "") + "</span></button>";
+      if (cur) h += "<ul class='stepl'>" + st.steps.map(function (s, k) { return "<li><button data-k='" + k + "' class='" + (k === st.i ? "on" : "") + "'><em>" + s.n + "</em><span>" + esc(s.info) + "</span></button></li>"; }).join("") + "</ul>";
+      h += "</div>";
+    });
+    $("catList").innerHTML = h;
+    $("catList").querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { go(+b.dataset.k, false); showPane("pScene"); }; });
+    $("catList").querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { if (!C.modules[b.dataset.m]) window.TEACH.upcoming(b.dataset.m); else if (b.dataset.m !== st.mod.id) setMod(b.dataset.m); }; });
+    var n = Object.keys(st.done).filter(function (k) { return st.done[k]; }).length;
+    $("progTxt").textContent = n + " of " + C.roadmap.length + " done";
+    $("hProg").textContent = "Progress " + n + "/" + C.roadmap.length;
+    $("progBar").style.width = (100 * n / C.roadmap.length) + "%";
+  }
+
+  /* ---------- update all ---------- */
+  function update() {
+    paint(); caption(); flowTable(); overview(); if (window.VIZ) window.VIZ.paint(st);
+    var cl = $("catList").querySelectorAll("[data-k]"); cl.forEach(function (b) { b.classList.toggle("on", +b.dataset.k === st.i); });
+    $("depth").innerHTML = depthBtns(); bindDepth($("depth"));
+    $("bBack").disabled = st.i < 0;
+    if (st.dec != null) window.TEACH.decode(st.i < 0 ? 0 : st.i);
+  }
+  st.update = update; st.catalog = catalog; st.fmtMs = fmtMs; st.fmtAt = fmtAt; st.fmtAt = fmtAt; st.node = node; st.esc = esc; st.store = store; st.TYPES = TYPES;
+
+  /* ---------- panes ---------- */
+  function showPane(id) {
+    ["pCat", "pScene", "pOver", "pFlow"].forEach(function (p) { $(p).classList.toggle("show", p === id); });
+    $("tabbar").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.p === id); });
+  }
+  st.showPane = showPane;
+
+  /* ---------- wire up ---------- */
+  function init() {
+    st.catTab = groupOf(st.mod.id);
+    buildSteps();
+    $("layers").innerHTML = C.layers
+      .map(function (l) { return "<button data-l='" + l[0] + "' aria-pressed='" + (st.layer === l[0]) + "'>" + l[1] + "</button>"; }).join("");
+    $("layers").querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () {
+        st.layer = b.dataset.l; $("layers").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+        drawScene(); update();
+      };
+    });
+    $("fail").innerHTML = st.mod.failures.map(function (f) { return "<option value='" + f.id + "'>" + f.label + "</option>"; }).join("");
+    $("fail").onchange = function () { st.fail = this.value; stopAnim(); setPlaying(false); buildSteps(); st.i = -1; drawScene(); catalog(); update(); };
+    st.load = st.mod.load.start; st.load = st.mod.load.start; $("load").value = st.load; $("load").oninput = function () { st.load = +this.value; paintLoad(); };
+    $("speed").innerHTML = [0.5, 1, 2].map(function (v) { return "<button data-s='" + v + "' aria-pressed='" + (st.speed === v) + "'>" + v + "x</button>"; }).join("");
+    $("speed").querySelectorAll("button").forEach(function (b) { b.onclick = function () { st.speed = +b.dataset.s; $("speed").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); }; });
+    $("bPlay").onclick = function () { if (st.playing) { setPlaying(false); return; } if (st.i >= st.steps.length - 1) st.i = -1; setPlaying(true); if (!st.busy) stepFwd(true); };
+    $("bStep").onclick = function () { setPlaying(false); if (!st.busy) stepFwd(false); };
+    $("bBack").onclick = function () { if (st.i >= 0) go(st.i - 1, false); };
+    $("bReset").onclick = function () { go(-1, false); window.TEACH.closeDecode(); };
+    $("vArch").onclick = function () { st.view = "arch"; this.setAttribute("aria-pressed", true); $("vSeq").setAttribute("aria-pressed", false); stopAnim(); drawScene(); };
+    $("vSeq").onclick = function () { st.view = "seq"; this.setAttribute("aria-pressed", true); $("vArch").setAttribute("aria-pressed", false); stopAnim(); drawScene(); };
+    var main = $("main");
+    [["tL", "noL"], ["tR", "noR"], ["tB", "noB"]].forEach(function (p) { $(p[0]).onclick = function () { var on = main.classList.toggle(p[1]); this.setAttribute("aria-pressed", !on); }; });
+    $("theme").onclick = function () {
+      var r = document.documentElement, cur = r.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      r.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+    };
+    $("tabbar").querySelectorAll("button").forEach(function (b) { b.onclick = function () { showPane(b.dataset.p); }; });
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); }
+      if (e.key === "Escape") { window.TEACH.closeAll(); }
+    });
+    var mq = matchMedia("(max-width:820px)"), ctr = document.querySelector(".ctrls"), flowT = $("pFlow").querySelector(".ptitle");
+    function place() { if (mq.matches) document.querySelector(".cap").appendChild(ctr); else flowT.appendChild(ctr); }
+    place(); if (mq.addEventListener) mq.addEventListener("change", place);
+    drawScene(); catalog(); update();
+    window.TEACH.init();
+  }
+  window.addEventListener("DOMContentLoaded", init);
+})();
+</script>
